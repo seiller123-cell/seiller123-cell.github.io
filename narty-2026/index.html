@@ -514,7 +514,7 @@ view.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.
   if(ptr.size==1){const rot=e.pointerType=='mouse'&&(e.button==2||e.ctrlKey||e.shiftKey);gst=rot?{m:'rot',x:e.clientX,y:e.clientY}:{m:'pan',g:grabAt(e.clientX,e.clientY)}}
   else if(ptr.size==2){const [a,b]=[...ptr.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;gst={m:'two',d:Math.hypot(b.x-a.x,b.y-a.y),an:Math.atan2(b.y-a.y,b.x-a.x),mx,my,g:grabAt(mx,my),sc:1,tw:0,ty:0,lock:null,a0:a.y,b0:b.y}}
   else gst=null});
-window.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;if(!gst)return;
+window.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;if(e.pointerType=='mouse'&&!(e.buttons&3)){pEnd(e);return}const px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;if(!gst)return;
   if(gst.m=='pan'&&ptr.size==1){panTo(gst.g,e.clientX,e.clientY);return}
   if(gst.m=='rot'){const dx=e.clientX-gst.x,dy=e.clientY-gst.y;gst.x=e.clientX;gst.y=e.clientY;const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi-dy/H*2.2,c.th-dx/W*Math.PI);return}
   if(gst.m=='two'&&ptr.size==2){const [a,b]=[...ptr.values()],d=Math.hypot(b.x-a.x,b.y-a.y),an=Math.atan2(b.y-a.y,b.x-a.x),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
@@ -527,7 +527,7 @@ window.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)ret
     else if(gst.lock=='zr'){zoomAt(f,gst.g);if(Math.abs(gst.tw)>.2){const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi,c.th-da)}gst.g&&panTo(gst.g,mx,my)}
     gst.d=d;gst.an=an;gst.mx=mx;gst.my=my}});
 function pEnd(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size==1){const [v]=[...ptr.values()];gst={m:'pan',g:grabAt(v.x,v.y)}}else if(!ptr.size){gst=null;relevel()}}
-window.addEventListener('pointerup',pEnd);window.addEventListener('pointercancel',pEnd);
+window.addEventListener('pointerup',pEnd);window.addEventListener('pointercancel',pEnd);window.addEventListener('blur',()=>{ptr.clear();gst=null});
 view.addEventListener('wheel',e=>{e.preventDefault();gBegin();const dy=e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?400:1);zoomAt(Math.exp(Math.max(-300,Math.min(300,dy))*.0018),grabAt(e.clientX,e.clientY));clearTimeout(gBegin.t);gBegin.t=setTimeout(relevel,200)},{passive:false});
 dom.addEventListener('dblclick',e=>{gBegin();const g=grabAt(e.clientX,e.clientY);if(!g)return;const c=camNow();flyTo(g.x,g.z,Math.max(RMIN,c.r/2.2),null,null,500)});
 const rot=(dth,dphi)=>{const off=camera.position.clone().sub(controls.target);sph.setFromVector3(off);flyTo(controls.target.x,controls.target.z,sph.radius,Math.max(.02,Math.min(controls.maxPolarAngle,sph.phi+dphi)),sph.theta+dth,450)};
