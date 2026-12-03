@@ -1,6 +1,6 @@
 /* Mapa Campiglio: praca bez internetu. Pliki mapy trzymam w pamięci przeglądarki (Cache API). */
 const C='narty-2026-v1';
-const CORE=['./','index.html','dane.json','wysokosci.txt','miasta.json','propozycje.json','pliki.json','teren/z.jpg',
+const CORE=['./','index.html','dane.json','wysokosci.txt','miasta.json','propozycje.json','kamery.json','pliki.json','teren/z.jpg',
  'lib/three.min.js','lib/OrbitControls.js','lib/LineSegmentsGeometry.js','lib/LineGeometry.js','lib/LineMaterial.js','lib/LineSegments2.js','lib/Line2.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).catch(()=>{}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('narty-2026')&&k!=C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

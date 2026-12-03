@@ -41,6 +41,8 @@ body{background:#cfdeea;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-se
 .poi.schronisko{background:#7a3e1d}.poi.restauracja{background:#b4232f}.poi.bar,.poi.kawiarnia{background:#8a5a00}.poi.parking{background:#1f4fa8;font-weight:700;font-size:13px}
 .hotel{pointer-events:auto;cursor:pointer;display:flex!important;align-items:center;gap:5px;transform:translate(-50%,calc(-100% - 7px))!important;padding:4px 11px 4px 7px;border-radius:999px;background:#f2a900;color:#1a1300;font:700 14px/1.1 Barlow,sans-serif;border:2px solid #fff;box-shadow:0 2px 8px #0007;white-space:nowrap;position:relative}
 .hotel::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top:8px solid #fff;border-bottom:0}
+.cam{pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%)!important;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #0006;background:#1d2733;font-size:14px;line-height:1}
+.camv{margin:8px 0 10px}.camv b{display:block;margin-bottom:4px}.camv a.im{display:block;border-radius:8px;overflow:hidden;background:#0002;min-height:60px}.camv img{display:block;width:100%;height:auto}.camv .bad{padding:14px;font-size:13px;color:var(--mute)}
 .atr{pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%)!important;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:2px solid #fff;box-shadow:0 1px 4px #0006}
 .atr svg{width:16px;height:16px}
 .st{font:italic 600 11px Barlow,sans-serif;color:#2e241b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff}
@@ -237,8 +239,8 @@ async function start(){
  let D,HG,img,T;
  try{
   const prog={a:0,b:0,c:0,d:0};const show=()=>{const s=prog.a+prog.b+prog.c+prog.d;$('loadB').style.width=Math.min(100,s/6.2e6*100)+'%';$('loadT').textContent=`Wczytuję góry… ${(s/1e6).toLocaleString('pl-PL',{maximumFractionDigits:1})} MB`};
-  const [dj,hb,tb,mb,pb]=await Promise.all([getBytes('dane.json',g=>{prog.a=g;show()}),getBytes('wysokosci.txt',g=>{prog.b=g;show()}),getBytes('teren/'+store.get('cp-sez','z')+'.jpg',g=>{prog.c=g;show()}),getBytes('miasta.json',g=>{prog.d=g;show()}).catch(()=>null),getBytes('propozycje.json',()=>{}).catch(()=>null)]);
-  D=JSON.parse(new TextDecoder().decode(dj));T=mb?JSON.parse(new TextDecoder().decode(mb)):{roads:[],blds:[],hotel:null,atr:[]};T.prop=pb?JSON.parse(new TextDecoder().decode(pb)):[];
+  const [dj,hb,tb,mb,pb,kb]=await Promise.all([getBytes('dane.json',g=>{prog.a=g;show()}),getBytes('wysokosci.txt',g=>{prog.b=g;show()}),getBytes('teren/'+store.get('cp-sez','z')+'.jpg',g=>{prog.c=g;show()}),getBytes('miasta.json',g=>{prog.d=g;show()}).catch(()=>null),getBytes('propozycje.json',()=>{}).catch(()=>null),getBytes('kamery.json',()=>{}).catch(()=>null)]);
+  D=JSON.parse(new TextDecoder().decode(dj));T=mb?JSON.parse(new TextDecoder().decode(mb)):{roads:[],blds:[],hotel:null,atr:[]};T.prop=pb?JSON.parse(new TextDecoder().decode(pb)):[];T.cams=kb?JSON.parse(new TextDecoder().decode(kb)):{cams:[],bez:[]};
   const bin=atob(new TextDecoder().decode(hb).trim()),raw=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)raw[i]=bin.charCodeAt(i);const u16=new Uint16Array(raw.buffer);HG=Float32Array.from(u16);
   img=new Image();img.src=URL.createObjectURL(new Blob([tb],{type:'image/jpeg'}));await img.decode();
  }catch(e){$('loadT').textContent='Nie udało się wczytać danych mapy. Odśwież stronę.';return}
@@ -432,6 +434,7 @@ function buildLabels(){
   const best={};T.roads.forEach(r=>{if(!r.n||r.c==0)return;let l=0;for(let i=1;i<r.p.length;i++)l+=Math.hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1]);if(l>60&&(!best[r.n]||best[r.n].l<l))best[r.n]={l,r}});
   Object.values(best).forEach(({r})=>{const m=r.p[r.p.length>>1];L(`<span class="st">${esc(r.n)}</span>`,'',m[0],m[1],3,'st',{pr:9})});
   T.atr.forEach(a=>{const o=L(`<span class="atr" style="background:${AK[a.k].c}" title="${esc(a.n)}">${AK[a.k].i}</span>`,'',a.p[0],a.p[1],6,'atr',{a,pr:4.6});o.el.firstChild.onclick=e=>{e.stopPropagation();selAtr(a)}});
+  T.cams.cams.forEach(c=>{const o=L(`<span class="cam" title="Kamera: ${esc(c.n)}">📷</span>`,'',c.p[0],c.p[1],8,'cam',{cam:c,pr:4.4});o.el.firstChild.onclick=e=>{e.stopPropagation();selCam(c)}});
   if(T.hotel){const o=L(`<span class="hotel">${BED}Nasz hotel</span>`,'',T.hotel.p[0],T.hotel.p[1],30,'hotel',{pr:.5});o.el.firstChild.onclick=e=>{e.stopPropagation();selHotel()}}
   meLab=L('<span class="me"><b></b></span>','',0,0,4,'me',{pr:0});
   celLab=L('<span class="cel">🏁</span>','',0,0,2,'cel',{pr:.1});
@@ -451,7 +454,7 @@ function placeLabels(){
   const dist=camera.position.distanceTo(controls.target);const boxes=[];
   const sorted=labels.slice().sort((a,b)=>a.pr-b.pr);
   for(const o of sorted){
-    let ok=showLabels||o.type=='me'||o.type=='cel'||o.type=='poi'||o.type=='hotel'||o.type=='atr';
+    let ok=showLabels||o.type=='me'||o.type=='cel'||o.type=='poi'||o.type=='hotel'||o.type=='atr'||o.type=='cam';
     if(ok)switch(o.type){
       case'sec':ok=dist>8500;break;
       case'pl':ok=o.r==1?true:o.r==2?dist<14000:dist<6000;break;
@@ -463,9 +466,10 @@ function placeLabels(){
       case'cel':{const t=(selItem&&selItem.pin)||navTarget;ok=!!t;if(t){o.x=t.x;o.z=t.z}break}
       case'hotel':ok=true;break
       case'atr':ok=atrOn[o.a.k]&&dist<15000||(selItem&&selItem.a===o.a);break
+      case'cam':ok=camOn&&dist<16000||(selItem&&selItem.c===o.cam);break
       case'st':ok=showTown&&dist<2600;break}
     if(ok){const wy=Y(o.x,o.z,o.yo*VE);v3.set(o.x,wy,o.z).project(camera);if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1)ok=false;else if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&behindHill(o.x,o.type=='sec'?Y(o.x,o.z,40):wy+(o.type=='pk'?25:8),o.z))ok=false}
-    if(ok){const sx=(v3.x+1)/2*W,sy=(1-v3.y)/2*H;const w=o.type=='sec'?150:o.type=='num'||o.type=='poi'||o.type=='me'||o.type=='cel'||o.type=='atr'?28:o.type=='ln'?90:o.type=='st'?8+o.el.textContent.length*5.6:o.type=='hotel'?118:120,h=o.type=='sec'?24:18;
+    if(ok){const sx=(v3.x+1)/2*W,sy=(1-v3.y)/2*H;const w=o.type=='sec'?150:o.type=='num'||o.type=='poi'||o.type=='me'||o.type=='cel'||o.type=='atr'||o.type=='cam'?28:o.type=='ln'?90:o.type=='st'?8+o.el.textContent.length*5.6:o.type=='hotel'?118:120,h=o.type=='sec'?24:18;
       const r=[sx-w/2,sy-h,sx+w/2,sy];
       if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))ok=false;
       else{boxes.push(r);o.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`}}
@@ -579,6 +583,21 @@ function selAtr(a,fly=true){clearSel();selItem={a};const k=AK[a.k],d=fromHotel(a
   <div class="links"><a href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="sec2" href="${dir}" target="_blank" rel="noopener">Trasa z hotelu</a>${a.web?`<a class="sec2" href="${esc(a.web)}" target="_blank" rel="noopener">Strona www</a>`:''}</div>
   <div class="note">Godziny otwarcia i sezon sprawdź w Google Maps przed wyjściem.</div>`;
   openCard();if(fly){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(a.p[0],a.p[1],Math.min(sph.radius,2600))}markList('a',T.atr.indexOf(a));dirty=true}
+let camOn=store.get('cp-cam',true);
+const camImg=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/120000);
+function camView(v){return`<div class="camv"><b>${esc(v.n)}</b>${v.i?`<a class="im" href="${esc(v.w)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(v.n)}" src="${esc(camImg(v.i))}" onerror="this.parentNode.innerHTML='<div class=bad>Obraz z kamery jest teraz niedostępny. Kliknij, aby otworzyć stronę kamery.</div>'"></a>`:`<a class="im" href="${esc(v.w)}" target="_blank" rel="noopener"><div class="bad">Ta kamera to panorama 360°, oglądasz ją na stronie operatora. Kliknij, aby otworzyć.</div></a>`}</div>`}
+function selCam(c,fly=true){clearSel();selItem={c};
+  card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>📷 ${esc(c.n)}</h2><span class="tag" style="background:#1d2733">kamera na żywo</span>${c.a=='przybliżone'?'<span class="tag" style="background:#8a5a00">miejsce przybliżone</span>':''}
+  ${c.v.map(camView).join('')}
+  <div class="note">Obraz odświeża się co kilka minut i wymaga internetu. Kliknij obraz, aby otworzyć pełną kamerę. Lista kamer: <a href="${esc(T.cams.src)}" target="_blank" rel="noopener">ski.it</a> (stan ${esc(T.cams.d)}). ${c.a=='przybliżone'?'Strona nie podaje, gdzie dokładnie stoi ta kamera; pinezka jest w przybliżeniu.':'Położenie kamery ustalone z nazwy (stacja, schronisko, szczyt), z dokładnością do okolicy.'}</div>`;
+  openCard();if(fly){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(c.p[0],c.p[1],Math.min(sph.radius,3500))}dirty=true}
+function camListHtml(){const K=T.cams;if(!K.cams.length&&!K.bez.length)return'';
+  return`<h3>📷 Kamery na żywo (${K.cams.reduce((a,c)=>a+c.v.length,0)+K.bez.length})</h3><div class="row"><button class="tog" id="camT" aria-pressed="${camOn}"><i style="background:#1d2733;border-radius:50%"></i>Kamery na mapie</button></div>
+  ${K.cams.map((c,i)=>`<button class="it" data-cam="${i}"><span class="n" style="background:#1d2733;height:24px">📷</span><span>${esc(c.n)}</span><small>${c.v.length>1?c.v.length+' widoki':fmt(hAt(c.p[0],c.p[1]))+' m'}</small></button>`).join('')}
+  ${K.bez.map(v=>`<a class="it" href="${esc(v.w)}" target="_blank" rel="noopener"><span class="n" style="background:#566577;height:24px">📷</span><span>${esc(v.n)}</span><small>strona ↗</small></a>`).join('')}
+  <p class="note">Kliknij kamerę, aby zobaczyć obraz i jej miejsce na mapie. Ostatnie dwie nie mają pewnego położenia, więc otwierają tylko stronę kamery.</p>`}
+function camWire(){const t=$('camT');if(t)t.onclick=()=>{camOn=!camOn;store.set('cp-cam',camOn);t.setAttribute('aria-pressed',camOn);dirty=true};
+  pbody.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{selCam(T.cams.cams[+b.dataset.cam]);if(isPhone())panel.classList.add('closed')})}
 function selHotel(fly=true){const h=T.hotel;if(!h)return;clearSel();selItem={h};
   const near=D.lifts.filter(l=>l.n&&l.t!='tasma'&&l.t!='orczyk').map(l=>({l,d:Math.hypot(l.p[0][0]-h.p[0],l.p[0][1]-h.p[1])})).sort((a,b)=>a.d-b.d).slice(0,3);
   card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>${esc(h.n)}</h2><span class="tag" style="background:#f2a900;color:#1a1300">Nasz hotel</span>
@@ -641,7 +660,7 @@ async function loadWx(force){if(wxBusy)return;if(!force&&WX&&Date.now()-WX.t<30*
   wxBusy=false;wxChip();if(tab=='pogoda')rPogoda()}
 function wxChip(){const b=$('bWx');if(!WX){b.hidden=true;return}const c=WX.p[0].cur;b.hidden=false;b.innerHTML=`<span class="e">${wxc(c.weather_code)[0]}</span>${Math.round(c.temperature_2m)}°C`;b.title='Pogoda: '+wxc(c.weather_code)[1];b.onclick=()=>setTab('pogoda')}
 function rPogoda(){
-  if(!WX){pbody.innerHTML=`<p class="note">${wxBusy?'Pobieram prognozę…':wxErr?'Nie udało się pobrać pogody ('+esc(wxErr)+'). Pogoda działa, gdy mapa jest otwarta ze strony internetowej (np. z serwera), a nie w podglądzie Claude.':'Pobieram prognozę…'}</p><button class="btn blue" id="wxR">Spróbuj ponownie</button>`;$('wxR').onclick=()=>loadWx(true);if(!wxBusy&&!wxErr)loadWx();return}
+  if(!WX){pbody.innerHTML=`<p class="note">${wxBusy?'Pobieram prognozę…':wxErr?'Nie udało się pobrać pogody ('+esc(wxErr)+'). Pogoda działa, gdy mapa jest otwarta ze strony internetowej (np. z serwera), a nie w podglądzie Claude.':'Pobieram prognozę…'}</p><button class="btn blue" id="wxR">Spróbuj ponownie</button>${camListHtml()}`;camWire();$('wxR').onclick=()=>loadWx(true);if(!wxBusy&&!wxErr)loadWx();return}
   const [m,...up]=WX.p,c=m.cur,hr=new Date(WX.t);
   const fz=(()=>{if(!m.fz||!m.ft)return null;const now=Date.now();let k=m.ft.findIndex(t=>new Date(t).getTime()>now);return k>0?m.fz[k-1]:m.fz[0]})();
   const dn=d=>new Date(d+'T12:00').toLocaleDateString('pl-PL',{weekday:'short',day:'numeric'});
@@ -655,7 +674,7 @@ function rPogoda(){
   <h3>Prognoza na 7 dni (miasteczko 1520 m)</h3>
   ${m.day.time.map((d,i)=>`<div class="wxday"><span>${dn(d)}</span><span class="e">${wxc(m.day.weather_code[i])[0]}</span><span>${wxc(m.day.weather_code[i])[1]}<br><small>${m.day.snowfall_sum[i]>0?'❄ '+m.day.snowfall_sum[i].toLocaleString('pl-PL',{maximumFractionDigits:1})+' cm śniegu · ':''}opady ${m.day.precipitation_probability_max[i]??'–'}% · słońce ${Math.round((m.day.sunshine_duration[i]||0)/3600)} h</small></span><b>${Math.round(m.day.temperature_2m_min[i])}° / ${Math.round(m.day.temperature_2m_max[i])}°</b></div>`).join('')}
   ${up.length?`<h3>Na górze: ${esc(up[up.length-1].n)} (${fmt(up[up.length-1].e)} m)</h3>${up[up.length-1].day.time.slice(0,4).map((d,i)=>{const u=up[up.length-1].day;return`<div class="wxday"><span>${dn(d)}</span><span class="e">${wxc(u.weather_code[i])[0]}</span><span>wiatr do ${Math.round(u.wind_speed_10m_max[i])} km/h<br><small>${u.snowfall_sum[i]>0?'❄ '+u.snowfall_sum[i].toLocaleString('pl-PL',{maximumFractionDigits:1})+' cm śniegu':'bez opadów śniegu'}</small></span><b>${Math.round(u.temperature_2m_min[i])}° / ${Math.round(u.temperature_2m_max[i])}°</b></div>`}).join('')}`:''}
-  <p class="note">Dane: Open-Meteo.com, pobrane ${hr.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})} ${hr.toLocaleDateString('pl-PL')}. ${wxErr?'Nie udało się odświeżyć, pokazuję ostatnie zapisane dane.':''}</p><button class="btn" id="wxR">Odśwież</button>`;
+  <p class="note">Dane: Open-Meteo.com, pobrane ${hr.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})} ${hr.toLocaleDateString('pl-PL')}. ${wxErr?'Nie udało się odświeżyć, pokazuję ostatnie zapisane dane.':''}</p><button class="btn" id="wxR">Odśwież</button>${camListHtml()}`;camWire();
   $('wxR').onclick=()=>{loadWx(true);rPogoda()};
 }
 loadWx();setInterval(()=>loadWx(),30*60e3);
@@ -932,7 +951,7 @@ function selNav(fly=true){if(!nav)return;clearSel();selItem={nav:1};const r=nav.
   card.innerHTML=h;openCard();$('nvEnd').onclick=navStop;$('nvAll').onclick=()=>{if(r)fitPts(r.line,1.25)};if(fly&&r)fitPts(r.line,1.25)}
 function runTop(r){let b=null,bh=-1;r.segs.forEach(s=>{const p=s.p[0],h=hAt(p[0],p[1]);if(h>bh){bh=h;b=p}});return b}
 function navButton(){const s=selItem;if(!s||s.nav)return;let tg=null;
-  if(s.p)tg={x:s.p.p[0],z:s.p.p[1],n:s.p.n};else if(s.a)tg={x:s.a.p[0],z:s.a.p[1],n:s.a.n};else if(s.h&&T.hotel)tg={x:T.hotel.p[0],z:T.hotel.p[1],n:'Nasz hotel'};
+  if(s.p)tg={x:s.p.p[0],z:s.p.p[1],n:s.p.n};else if(s.a)tg={x:s.a.p[0],z:s.a.p[1],n:s.a.n};else if(s.c)tg={x:s.c.p[0],z:s.c.p[1],n:'kamera '+s.c.n};else if(s.h&&T.hotel)tg={x:T.hotel.p[0],z:T.hotel.p[1],n:'Nasz hotel'};
   else if(s.l)tg={x:s.l.p[0][0],z:s.l.p[0][1],n:'dolna stacja: '+(s.l.n||'wyciąg')};else if(s.r){const p=runTop(s.r);tg={x:p[0],z:p[1],n:'start trasy '+((s.r.ref?s.r.ref+'. ':'')+(s.r.n||''))}}
   else if(s.pin)tg={x:s.pin.x,z:s.pin.z,n:'wybrany punkt'};
   if(!tg)return;const row=document.createElement('div');row.className='row navrow';row.innerHTML=`<button class="btn nav">➜ Prowadź tutaj</button>${me&&me.inside?`<small class="note" style="align-self:center;margin:0">${kmTxt(Math.hypot(tg.x-me.x,tg.z-me.z))} ode mnie w linii prostej</small>`:''}`;
