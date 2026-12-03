@@ -101,6 +101,13 @@ input[type=search]{font:16px Barlow,sans-serif;width:100%;padding:9px 12px;borde
 .snow div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
 .snow i{display:block;width:100%;max-width:56px;border-radius:6px 6px 0 0;background:linear-gradient(#ffffff,#cfe3f5);border:1px solid #9cc0e0;border-bottom:0}
 .snow b{color:var(--ink);font-size:14px}
+.pnum{transform:translate(-50%,-50%)!important;display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#e91e63;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006;font:700 14px Barlow,sans-serif}
+.plan li{display:grid;grid-template-columns:26px minmax(0,1fr) auto 36px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px;list-style:none}
+.plan li.cn{grid-template-columns:26px minmax(0,1fr) auto;border-top:0;padding:0 0 4px;color:var(--mute);font-size:12.5px}
+.plan .pn{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:700;font-size:13px}
+.plan .rm{width:34px;height:34px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.plan button.go{all:unset;cursor:pointer}
+.planbox{border:1px solid #e91e63;border-radius:12px;padding:8px 10px;margin:8px 0}
 .steps{margin:6px 0 0;padding:0;list-style:none;counter-reset:k}
 .steps li{display:grid;grid-template-columns:24px 14px minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
 .steps li::before{counter-increment:k;content:counter(k);font-weight:700;color:var(--mute);text-align:right}
@@ -439,7 +446,7 @@ function buildLabels(){
   meLab=L('<span class="me"><b></b></span>','',0,0,4,'me',{pr:0});
   celLab=L('<span class="cel">🏁</span>','',0,0,2,'cel',{pr:.1});
 }
-let meLab,celLab,nav=null,navTarget=null;buildLabels();
+let meLab,celLab,nav=null,navTarget=null,planOn=false,planLabs=[];buildLabels();
 const v3=new THREE.Vector3();let W=1,H=1,dirty=true;
 // czy góra zasłania punkt: idę od punktu w stronę kamery i sprawdzam, czy teren wystaje ponad linię wzroku
 const cp=new THREE.Vector3();
@@ -454,7 +461,7 @@ function placeLabels(){
   const dist=camera.position.distanceTo(controls.target);const boxes=[];
   const sorted=labels.slice().sort((a,b)=>a.pr-b.pr);
   for(const o of sorted){
-    let ok=showLabels||o.type=='me'||o.type=='cel'||o.type=='poi'||o.type=='hotel'||o.type=='atr'||o.type=='cam';
+    let ok=showLabels||o.type=='me'||o.type=='cel'||o.type=='poi'||o.type=='hotel'||o.type=='atr'||o.type=='cam'||o.type=='plan';
     if(ok)switch(o.type){
       case'sec':ok=dist>8500;break;
       case'pl':ok=o.r==1?true:o.r==2?dist<14000:dist<6000;break;
@@ -466,12 +473,13 @@ function placeLabels(){
       case'cel':{const t=(selItem&&selItem.pin)||navTarget;ok=!!t;if(t){o.x=t.x;o.z=t.z}break}
       case'hotel':ok=true;break
       case'atr':ok=atrOn[o.a.k]&&dist<15000||(selItem&&selItem.a===o.a);break
+      case'plan':ok=planOn||!!(selItem&&selItem.plan);break
       case'cam':ok=camOn&&dist<16000||(selItem&&selItem.c===o.cam);break
       case'st':ok=showTown&&dist<2600;break}
-    if(ok){const wy=Y(o.x,o.z,o.yo*VE);v3.set(o.x,wy,o.z).project(camera);if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1)ok=false;else if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&behindHill(o.x,o.type=='sec'?Y(o.x,o.z,40):wy+(o.type=='pk'?25:8),o.z))ok=false}
-    if(ok){const sx=(v3.x+1)/2*W,sy=(1-v3.y)/2*H;const w=o.type=='sec'?150:o.type=='num'||o.type=='poi'||o.type=='me'||o.type=='cel'||o.type=='atr'||o.type=='cam'?28:o.type=='ln'?90:o.type=='st'?8+o.el.textContent.length*5.6:o.type=='hotel'?118:120,h=o.type=='sec'?24:18;
+    if(ok){const wy=Y(o.x,o.z,o.yo*VE);v3.set(o.x,wy,o.z).project(camera);if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1)ok=false;else if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&o.type!='plan'&&behindHill(o.x,o.type=='sec'?Y(o.x,o.z,40):wy+(o.type=='pk'?25:8),o.z))ok=false}
+    if(ok){const sx=(v3.x+1)/2*W,sy=(1-v3.y)/2*H;const w=o.type=='sec'?150:o.type=='num'||o.type=='poi'||o.type=='me'||o.type=='cel'||o.type=='atr'||o.type=='cam'||o.type=='plan'?28:o.type=='ln'?90:o.type=='st'?8+o.el.textContent.length*5.6:o.type=='hotel'?118:120,h=o.type=='sec'?24:18;
       const r=[sx-w/2,sy-h,sx+w/2,sy];
-      if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))ok=false;
+      if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&o.type!='plan'&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))ok=false;
       else{boxes.push(r);o.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`}}
     if(ok!==o.vis){o.el.style.display=ok?'':'none';o.vis=ok}
   }
@@ -509,24 +517,37 @@ function zoomAt(f,g){const c=camNow(),r=Math.max(RMIN,Math.min(RMAX,c.r*f));f=r/
   camSet(g.x+(c.tx-g.x)*f,g.y+(c.ty-g.y)*f,g.z+(c.tz-g.z)*f,r,c.phi,c.th)}
 function relevel(){const t=controls.target,y=Y(t.x,t.z);if(Math.abs(t.y-y)>2){const d=y-t.y;t.y=y;camera.position.y+=d;camera.lookAt(t);dirty=true}}
 function gBegin(){fly=null;stopFollow()}
+window.__gr=(x,y)=>grabAt(x,y);window.__rp=(x,y,h)=>rayPlane(x,y,h);window.__gs=()=>gst;
 // gesty łapię na całej mapie, także gdy palec trafi w napis lub znaczek
 view.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.panel,#card,.tools,.top,button'))return;if(e.pointerType=='mouse'&&e.button!=0&&e.button!=2)return;if(e.isPrimary)ptr.clear();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});gBegin();
   if(ptr.size==1){const rot=e.pointerType=='mouse'&&(e.button==2||e.ctrlKey||e.shiftKey);gst=rot?{m:'rot',x:e.clientX,y:e.clientY}:{m:'pan',g:grabAt(e.clientX,e.clientY)}}
-  else if(ptr.size==2){const [a,b]=[...ptr.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;gst={m:'two',d:Math.hypot(b.x-a.x,b.y-a.y),an:Math.atan2(b.y-a.y,b.x-a.x),mx,my,g:grabAt(mx,my),sc:1,tw:0,ty:0,lock:null,a0:a.y,b0:b.y}}
+  else if(ptr.size==2)twoBegin();
   else gst=null});
 window.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;if(e.pointerType=='mouse'&&!(e.buttons&3)){pEnd(e);return}const px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;if(!gst)return;
   if(gst.m=='pan'&&ptr.size==1){panTo(gst.g,e.clientX,e.clientY);return}
   if(gst.m=='rot'){const dx=e.clientX-gst.x,dy=e.clientY-gst.y;gst.x=e.clientX;gst.y=e.clientY;const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi-dy/H*2.2,c.th-dx/W*Math.PI);return}
-  if(gst.m=='two'&&ptr.size==2){const [a,b]=[...ptr.values()],d=Math.hypot(b.x-a.x,b.y-a.y),an=Math.atan2(b.y-a.y,b.x-a.x),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-    let da=an-gst.an;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const f=gst.d/Math.max(1,d),dmy=my-gst.my;
-    gst.sc*=1/f;gst.tw+=da;gst.ty+=dmy;
-    // pochylanie: oba palce jadą razem w górę lub w dół, bez rozsuwania i skręcania
-    const da0=a.y-gst.a0,db0=b.y-gst.b0,same=da0*db0>0&&Math.abs(da0)>8&&Math.abs(db0)>8;
-    if(!gst.lock){if(Math.abs(gst.ty)>18&&Math.abs(gst.sc-1)<.08&&Math.abs(gst.tw)<.12&&same)gst.lock='tilt';else if(Math.abs(gst.sc-1)>.06||Math.abs(gst.tw)>.2)gst.lock='zr'}
-    if(gst.lock=='tilt'){const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi-dmy/H*2.4,c.th)}
-    else if(gst.lock=='zr'){zoomAt(f,gst.g);if(Math.abs(gst.tw)>.2){const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi,c.th-da)}gst.g&&panTo(gst.g,mx,my)}
-    gst.d=d;gst.an=an;gst.mx=mx;gst.my=my}});
-function pEnd(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size==1){const [v]=[...ptr.values()];gst={m:'pan',g:grabAt(v.x,v.y)}}else if(!ptr.size){gst=null;relevel()}}
+  if(gst.m=='two'&&ptr.size==2)twoMove()});
+// dwa palce: łapię dwa punkty terenu i trzymam je pod palcami (przybliżanie, obrót i przesuwanie naraz, jak w mapach Google)
+const nAng=x=>{while(x>Math.PI)x-=2*Math.PI;while(x<-Math.PI)x+=2*Math.PI;return x};
+function twoBegin(){const [a,b]=[...ptr.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,g=grabAt(mx,my),y0=g?g.y:controls.target.y;
+  gst={m:'two',y0,A:rayPlane(a.x,a.y,y0),B:rayPlane(b.x,b.y,y0),d0:Math.hypot(b.x-a.x,b.y-a.y),an0:Math.atan2(b.y-a.y,b.x-a.x),mx0:mx,my0:my,my,lock:null,rot:null,a0:a.y,b0:b.y}}
+function twoMove(){const [a,b]=[...ptr.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.hypot(b.x-a.x,b.y-a.y);
+  const tw=nAng(Math.atan2(b.y-a.y,b.x-a.x)-gst.an0),sc=d/Math.max(1,gst.d0);
+  // pochylanie: oba palce jadą razem w górę lub w dół, bez rozsuwania i skręcania
+  const da0=a.y-gst.a0,db0=b.y-gst.b0,same=da0*db0>0&&Math.abs(da0)>8&&Math.abs(db0)>8;
+  if(!gst.lock){if(Math.abs(my-gst.my0)>18&&Math.abs(sc-1)<.08&&Math.abs(tw)<.1&&same)gst.lock='tilt';else if(Math.abs(sc-1)>.04||Math.abs(tw)>.08||Math.abs(mx-gst.mx0)>20||Math.abs(my-gst.my0)>40)gst.lock='zr'}
+  if(gst.lock=='tilt'){const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi-(my-gst.my)/H*2.4,c.th);gst.my=my;return}
+  gst.my=my;if(gst.lock!='zr'||!gst.A||!gst.B)return;
+  // obrót zaczyna się dopiero po wyraźnym skręcie palców (ok. 7°), potem mapa płynnie dogania palce
+  const unlock=gst.rot==null&&Math.abs(tw)>.12;
+  for(let it=0;it<4;it++){
+    const pA=rayPlane(a.x,a.y,gst.y0),pB=rayPlane(b.x,b.y,gst.y0);if(!pA||!pB)return;
+    const gl=Math.hypot(gst.B.x-gst.A.x,gst.B.z-gst.A.z),pl=Math.hypot(pB.x-pA.x,pB.z-pA.z);if(gl<1||pl<1)return;
+    const ang=nAng(Math.atan2(pB.z-pA.z,pB.x-pA.x)-Math.atan2(gst.B.z-gst.A.z,gst.B.x-gst.A.x));
+    if(it==0){if(unlock)gst.rot=ang;else if(gst.rot!=null)gst.rot*=.8}
+    const c=camNow();camSet(c.tx,c.ty,c.tz,c.r*gl/pl,c.phi,c.th+(gst.rot==null?0:nAng(ang-gst.rot)));
+    panTo({x:(gst.A.x+gst.B.x)/2,z:(gst.A.z+gst.B.z)/2,y:gst.y0},mx,my)}}
+function pEnd(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size==2){twoBegin();return}if(ptr.size==1){const [v]=[...ptr.values()];gst={m:'pan',g:grabAt(v.x,v.y)}}else if(!ptr.size){gst=null;relevel()}}
 window.addEventListener('pointerup',pEnd);window.addEventListener('pointercancel',pEnd);window.addEventListener('blur',()=>{ptr.clear();gst=null});
 view.addEventListener('wheel',e=>{e.preventDefault();gBegin();const dy=e.deltaY*(e.deltaMode==1?16:e.deltaMode==2?400:1);zoomAt(Math.exp(Math.max(-300,Math.min(300,dy))*.0018),grabAt(e.clientX,e.clientY));clearTimeout(gBegin.t);gBegin.t=setTimeout(relevel,200)},{passive:false});
 dom.addEventListener('dblclick',e=>{gBegin();const g=grabAt(e.clientX,e.clientY);if(!g)return;const c=camNow();flyTo(g.x,g.z,Math.max(RMIN,c.r/2.2),null,null,500)});
@@ -549,7 +570,7 @@ function profile(r){const s=r.segs.reduce((a,b)=>{const la=a.p.reduce((x,p,i)=>i
   const l=s.p[s.p.length-1];pts.push([d,hAt(l[0],l[1])]);const e0=Math.min(...pts.map(p=>p[1])),e1=Math.max(...pts.map(p=>p[1])),w=320,h=70;
   const X=v=>v/d*w,Yp=v=>h-6-(v-e0)/Math.max(1,e1-e0)*(h-16);const line=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Yp(p[1]).toFixed(1)).join('');
   return`<svg class="prof" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-label="Profil wysokości"><path d="${line}L${w} ${h}L0 ${h}Z" fill="${DIFF[r.d].h}" opacity=".15"/><path d="${line}" fill="none" stroke="${DIFF[r.d].h}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="note" style="margin:2px 0 0">Profil najdłuższego odcinka: ${fmt(e1)} → ${fmt(e0)} m, ${km(d)} km</div>`}
-function selRun(r,fly=true){clearSel();selItem={r};dimAll(true);r.segs.forEach(s=>hlLine(drape(s.p,12*VE),DIFF[s.d].h));
+function selRun(r,fly=true,force){if(planOn&&!force){planAdd(r);return}clearSel();selItem={r};dimAll(true);r.segs.forEach(s=>hlLine(drape(s.p,12*VE),DIFF[s.d].h));
   const dd=DIFF[r.d],drop=r.top-r.bot,sn=D.sectors.find(s=>s.k==r.s).n;
   const note=/3\s*tre/i.test(r.n)?'Trasa zawodów Pucharu Świata 3Tre (slalom nocny).':r.lit?'Trasa oświetlona (według OpenStreetMap).':'';
   card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>${r.ref?esc(r.ref)+'. ':''}${esc(r.n||'Łącznik bez nazwy')}</h2>
@@ -607,7 +628,7 @@ function selHotel(fly=true){const h=T.hotel;if(!h)return;clearSel();selItem={h};
   openCard();card.querySelectorAll('[data-hl]').forEach(b=>b.onclick=()=>selLift(D.lifts[+b.dataset.hl]));
   if(fly)flyTo(h.p[0],h.p[1],1500,.95,null,1200);dirty=true}
 if(T.hotel){$('bHotel').hidden=false;$('bHotel').innerHTML=BED+'Nasz hotel';$('bHotel').onclick=()=>selHotel()}
-function openCard(){card.hidden=false;card.querySelector('.x').onclick=clearSel;dirty=true;try{navButton()}catch(e){console.error(e)}}
+function openCard(){card.hidden=false;card.querySelector('.x').onclick=clearSel;dirty=true;try{navButton()}catch(e){console.error(e)}try{planButton()}catch(e){console.error(e)}}
 function markList(k,i){document.querySelectorAll('.it.sel').forEach(n=>n.classList.remove('sel'));const e=document.querySelector(`.it[data-${k}="${i}"]`);if(e)e.classList.add('sel')}
 
 // klik na mapie
@@ -693,9 +714,10 @@ function rTrasy(){
   const ord=['g','b','r','k','f'].filter(k=>D.runs.some(r=>r.d==k));
   pbody.innerHTML=`<input type="search" id="q" placeholder="Szukaj trasy lub wyciągu…" value="${esc(q)}" autocomplete="off">
   <div class="row">${ord.map(k=>`<button class="tog" data-d="${k}" aria-pressed="${on[k]}"><i style="background:${DIFF[k].h}"></i>${DIFF[k].n}</button>`).join('')}</div>
+  ${planBox()}
   ${T.prop.length?`<h3 style="margin-top:2px">Proponowane trasy dnia</h3>${T.prop.map((pr,k)=>`<button class="it" data-rt="${k}"><span class="n" style="background:#e91e63">${k+1}</span><span>${esc(pr.n)}</span><small>${pr.km.toLocaleString('pl-PL')} km · ${pr.wyc} wyc.</small></button>`).join('')}<h3>Wszystkie trasy</h3>`:''}
   <div class="row"><button class="chip" data-s="all" aria-pressed="${sec=='all'}">Wszystkie</button>${D.sectors.map(s=>`<button class="chip" data-s="${s.k}" aria-pressed="${sec==s.k}">${esc(s.n)}</button>`).join('')}</div><div id="list"></div>`;
-  const ql=$('q');ql.oninput=()=>{q=ql.value;list()};
+  const ql=$('q');ql.oninput=()=>{q=ql.value;list()};planWire();
   pbody.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{selRoute(+b.dataset.rt);if(isPhone())panel.classList.add('closed')});
   pbody.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);D.runs.forEach(r=>r.objs.forEach(o=>o.visible=on[r.d]));list();dirty=true});
   pbody.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sec=b.dataset.s;pbody.querySelectorAll('[data-s]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s==sec));list();
@@ -954,8 +976,68 @@ function navButton(){const s=selItem;if(!s||s.nav)return;let tg=null;
   if(s.p)tg={x:s.p.p[0],z:s.p.p[1],n:s.p.n};else if(s.a)tg={x:s.a.p[0],z:s.a.p[1],n:s.a.n};else if(s.c)tg={x:s.c.p[0],z:s.c.p[1],n:'kamera '+s.c.n};else if(s.h&&T.hotel)tg={x:T.hotel.p[0],z:T.hotel.p[1],n:'Nasz hotel'};
   else if(s.l)tg={x:s.l.p[0][0],z:s.l.p[0][1],n:'dolna stacja: '+(s.l.n||'wyciąg')};else if(s.r){const p=runTop(s.r);tg={x:p[0],z:p[1],n:'start trasy '+((s.r.ref?s.r.ref+'. ':'')+(s.r.n||''))}}
   else if(s.pin)tg={x:s.pin.x,z:s.pin.z,n:'wybrany punkt'};
-  if(!tg)return;const row=document.createElement('div');row.className='row navrow';row.innerHTML=`<button class="btn nav">➜ Prowadź tutaj</button>${me&&me.inside?`<small class="note" style="align-self:center;margin:0">${kmTxt(Math.hypot(tg.x-me.x,tg.z-me.z))} ode mnie w linii prostej</small>`:''}`;
+  else if(s.plan&&plan.length){const p=runTop(plan[0]);tg={x:p[0],z:p[1],n:'start planu: '+((plan[0].ref?plan[0].ref+'. ':'')+(plan[0].n||''))}}
+  if(!tg)return;const row=document.createElement('div');row.className='row navrow';row.innerHTML=`<button class="btn nav">➜ ${s.plan?'Prowadź na start planu':'Prowadź tutaj'}</button>${me&&me.inside?`<small class="note" style="align-self:center;margin:0">${kmTxt(Math.hypot(tg.x-me.x,tg.z-me.z))} ode mnie w linii prostej</small>`:''}`;
   row.firstChild.onclick=()=>{navTo(tg);if(isPhone())panel.classList.add('closed')};const tags=card.querySelectorAll(':scope>.tag');(tags.length?tags[tags.length-1]:card.querySelector('h2')).after(row)}
+
+// ---------- mój plan dnia: kilka tras po kolei, łączniki i wyciągi liczę sam ----------
+let plan=(store.get('cp-plan',[])||[]).map(i=>D.runs.find(r=>r.i==i)).filter(Boolean);const planCache=new Map();
+function runBot(r){let b=null,bh=1e9;r.segs.forEach(s=>{const p=s.p[s.p.length-1],h=hAt(p[0],p[1]);if(h<bh){bh=h;b=p}});return b}
+function runPts(r){return r.segs.flatMap(s=>s.p)}
+function planSave(){store.set('cp-plan',plan.map(r=>r.i));planMarks()}
+function planConn(a,b){const k=a.i+'>'+b.i+'>'+navMax;if(planCache.has(k))return planCache.get(k);
+  const s=runBot(a),g=runTop(b);let r=null;
+  if(Math.hypot(s[0]-g[0],s[1]-g[1])<40)r={st:[],T:0,L:0,line:[],near:1};
+  else{const m=navMode,mx=navMax;navMode='narty';try{r=navRoute({x:s[0],z:s[1]},{x:g[0],z:g[1]});if(!r){navMax='f';r=navRoute({x:s[0],z:s[1]},{x:g[0],z:g[1]});if(r)r.hard=1}}finally{navMode=m;navMax=mx}}
+  planCache.set(k,r);return r}
+function planCalc(){let km=0,drop=0,T=0,wyc=0,miss=0;const cn=[];
+  plan.forEach((r,k)=>{km+=r.L;drop+=r.top-r.bot;T+=r.L/NSPD[r.d];
+    if(k<plan.length-1){const c=planConn(r,plan[k+1]);cn.push(c);if(!c){miss++;return}T+=c.T;wyc+=c.st.filter(x=>x.t=='L').length;
+      c.st.forEach(x=>{if(x.t=='R'){km+=x.L}})}});
+  return{km,drop,T,wyc,miss,cn}}
+function planMarks(){planLabs.forEach(o=>{o.el.remove();const i=labels.indexOf(o);if(i>=0)labels.splice(i,1)});planLabs=[];
+  const seen=new Map();plan.forEach((r,k)=>{const key=r.i;const n=(seen.get(key)||[]);n.push(k+1);seen.set(key,n)});
+  seen.forEach((ns,i)=>{const r=D.runs.find(x=>x.i==i);const m=r.m||runTop(r);planLabs.push(L(`<span class="pnum">${ns.join(', ')}</span>`,'',m[0],m[1],26,'plan',{pr:.2}))});dirty=true}
+function planAdd(r){if(plan.length&&plan[plan.length-1]===r){selPlan(false);return}plan.push(r);planSave();selPlan(false);if(tab=='trasy')rTrasy()}
+function planDel(k){plan.splice(k,1);planSave();if(plan.length)selPlan(false);else{clearSel();}if(tab=='trasy')rTrasy()}
+function planSet(on){planOn=on;if(tab=='trasy')rTrasy();if(selItem&&selItem.plan)selPlan(false);dirty=true}
+const hm=t=>{const m=Math.round(t/60);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
+function selPlan(fly=true){clearSel();selItem={plan:1};
+  if(!plan.length){card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>Mój plan dnia</h2><span class="tag" style="background:#e91e63">plan</span>
+    <p>Plan jest pusty. ${planOn?'Kliknij pierwszą trasę na mapie (numer trasy albo jej linię) lub na liście w zakładce Trasy.':'Włącz „Wybieraj trasy po kolei” i klikaj trasy.'}</p>
+    <div class="row">${planOn?'<button class="btn" id="plOff">Zakończ wybieranie</button>':'<button class="btn pri" id="plOn" style="background:#e91e63;border-color:#e91e63">Wybieraj trasy po kolei</button>'}</div>`;
+    openCard();planCardWire();return}
+  dimAll(true);const P=planCalc();
+  plan.forEach(r=>r.segs.forEach(s=>hlLine(drape(s.p,12*VE),DIFF[s.d].h)));
+  P.cn.forEach(c=>{if(!c)return;for(const x of c.st){let arr,col=0xe91e63;if(x.t=='L'||x.t=='Ld'){const l=D.lifts[x.i];arr=l.path?l.pick.flatMap(p=>p):drape(l.p,4*VE);col=0xf2a900}else arr=drape(c.line.slice(x.a,x.b+1),14*VE,12);if(arr.length>=6)hlLine(arr,col,5)}});
+  let li='';plan.forEach((r,k)=>{li+=`<li><span class="pn" style="background:${DIFF[r.d].h}">${k+1}</span><button class="go" data-pg="${k}"><b>${r.ref?esc(r.ref)+'. ':''}${esc(r.n||'Łącznik')}</b></button><small>${km(r.L)} km · ${fmt(r.top-r.bot)} m ↓</small><button class="rm" data-pd="${k}" aria-label="Usuń">×</button></li>`;
+    if(k<plan.length-1){const c=P.cn[k];
+      if(!c)li+=`<li class="cn"><span></span><span style="color:#c62828">⚠ Nie znalazłem połączenia do następnej trasy. Sprawdź kolejność.</span><span></span></li>`;
+      else if(c.near||!c.st.length)li+=`<li class="cn"><span></span><span>↓ od razu dalej</span><span></span></li>`;
+      else li+=`<li class="cn"><span></span><span>↓ ${c.st.map((x,j)=>{const t=navStep(c,j);return esc(t.n)}).join(' → ')}${c.hard?' <b style="color:#c62828">(łącznik trudniejszy niż Twój wybór w GPS)</b>':''}</span><span>${hm(c.T)}</span></li>`}});
+  card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>Mój plan dnia</h2><span class="tag" style="background:#e91e63">${plan.length} ${plan.length==1?'trasa':plan.length<5?'trasy':'tras'}</span>${planOn?'<span class="tag" style="background:#00838f">wybieranie włączone</span>':''}
+  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>${km(P.km)} km</b><span>zjazdów</span></div><div><b>${fmt(P.drop)} m</b><span>w dół</span></div><div><b>${P.wyc}</b><span>${P.wyc==1?'wyciąg':P.wyc%10>=2&&P.wyc%10<=4&&(P.wyc%100<12||P.wyc%100>14)?'wyciągi':'wyciągów'}</span></div><div><b>${hm(P.T)}</b><span>jazdy, bez kolejek</span></div></div>
+  ${planOn?'<div class="note" style="margin-top:0"><b>Klikaj kolejne trasy</b> na mapie (numer albo linia trasy) lub na liście w zakładce Trasy. Każda trafia na koniec planu.</div>':''}
+  <ol class="plan" style="padding:0;margin:6px 0">${li}</ol>
+  <div class="row">${planOn?'<button class="btn" id="plOff">Zakończ wybieranie</button>':'<button class="btn" id="plOn">Dodaj kolejne trasy</button>'}<button class="btn" id="plUndo">Cofnij ostatnią</button><button class="btn" id="plClr">Wyczyść plan</button></div>
+  <div class="note">Wyciągi i łączniki między trasami dobrałem automatycznie (najkrótsza droga po sieci tras z OpenStreetMap). Czas to sama jazda i wyciągi, bez kolejek i przerw. Na miejscu sprawdź, czy trasy i wyciągi są otwarte.</div>`;
+  openCard();planCardWire();
+  if(fly)fitPts(plan.flatMap(runPts),1.2);dirty=true}
+function planCardWire(){const on=$('plOn'),off=$('plOff'),u=$('plUndo'),c=$('plClr');
+  if(on)on.onclick=()=>{planSet(true);selPlan(false)};if(off)off.onclick=()=>{planSet(false);selPlan(false)};
+  if(u)u.onclick=()=>planDel(plan.length-1);if(c)c.onclick=()=>{if(!confirm('Usunąć cały plan?'))return;plan=[];planSave();planSet(false);selPlan(false)};
+  card.querySelectorAll('[data-pd]').forEach(b=>b.onclick=e=>{e.stopPropagation();planDel(+b.dataset.pd)});
+  card.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>fitPts(runPts(plan[+b.dataset.pg]),1.4))}
+function planButton(){const s=selItem;if(!s||!s.r)return;const r=s.r,row=document.createElement('div');row.className='row';
+  row.innerHTML=`<button class="btn" style="border-color:#e91e63;color:#e91e63">＋ Dodaj do planu jako ${plan.length+1}.</button>${plan.length?`<button class="btn" id="plShow">Mój plan (${plan.length})</button>`:''}`;
+  row.firstChild.onclick=()=>planAdd(r);const sh=row.querySelector('#plShow');if(sh)sh.onclick=()=>selPlan();
+  const nr=card.querySelector('.navrow');(nr||card.querySelector('h2')).after(row)}
+function planBox(){return`<div class="planbox"><b>Mój plan dnia</b>${plan.length?` · ${plan.length} ${plan.length==1?'trasa':plan.length<5?'trasy':'tras'}`:''}
+  <div class="note" style="margin:2px 0 6px">${planOn?'Wybieranie włączone: klikaj trasy po kolei na mapie albo na liście poniżej.':'Ułóż swoją kolejność tras. Wyciągi między nimi dobiorę sam.'}</div>
+  <div class="row" style="margin:0">${planOn?'<button class="btn" id="pbOff">Zakończ wybieranie</button>':'<button class="btn" id="pbOn" style="background:#e91e63;border-color:#e91e63;color:#fff">Wybieraj trasy po kolei</button>'}${plan.length?'<button class="btn" id="pbShow">Pokaż plan</button>':''}</div></div>`}
+function planWire(){const a=$('pbOn'),b=$('pbOff'),c=$('pbShow');
+  if(a)a.onclick=()=>{planSet(true);selPlan(false)};if(b)b.onclick=()=>{planSet(false);if(plan.length)selPlan()};if(c)c.onclick=()=>{selPlan();if(isPhone())panel.classList.add('closed')}}
+planMarks();
 const rcst=new THREE.Raycaster();
 function groundAt(cx,cy){rcst.setFromCamera({x:cx/W*2-1,y:-cy/H*2+1},camera);const o=rcst.ray.origin,d=rcst.ray.direction;let t=0,step=Math.max(4,camera.position.distanceTo(controls.target)*.003);
   let ins=false;for(let k=0;k<6000&&t<250000;k++){const x=o.x+d.x*t,z=o.z+d.z*t;if(Math.abs(x)>GW/2||Math.abs(z)>GH/2){if(ins)return null}else if(ins=true,o.y+d.y*t<Y(x,z)){let a=Math.max(0,t-step),b=t;
