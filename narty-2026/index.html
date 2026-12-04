@@ -517,7 +517,7 @@ function zoomAt(f,g){const c=camNow(),r=Math.max(RMIN,Math.min(RMAX,c.r*f));f=r/
   camSet(g.x+(c.tx-g.x)*f,g.y+(c.ty-g.y)*f,g.z+(c.tz-g.z)*f,r,c.phi,c.th)}
 function relevel(){const t=controls.target,y=Y(t.x,t.z);if(Math.abs(t.y-y)>2){const d=y-t.y;t.y=y;camera.position.y+=d;camera.lookAt(t);dirty=true}}
 function gBegin(){fly=null;stopFollow()}
-window.__gr=(x,y)=>grabAt(x,y);window.__rp=(x,y,h)=>rayPlane(x,y,h);window.__gs=()=>gst;
+window.__gr=(x,y)=>grabAt(x,y);window.__rp=(x,y,h)=>rayPlane(x,y,h);window.__gs=()=>gst;window.__nav=()=>nav;window.__ev=s=>eval(s);window.__ll=(x,z)=>xz2ll(x,z);window.__plan=refs=>{plan=refs.map(f=>D.runs.find(r=>r.ref==f&&r.n&&!/^\(/.test(r.n))).filter(Boolean);planSave();return plan.map(r=>r.ref+" "+r.n)};
 // gesty łapię na całej mapie, także gdy palec trafi w napis lub znaczek
 view.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.panel,#card,.tools,.top,button'))return;if(e.pointerType=='mouse'&&e.button!=0&&e.button!=2)return;if(e.isPrimary)ptr.clear();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});gBegin();
   if(ptr.size==1){const rot=e.pointerType=='mouse'&&(e.button==2||e.ctrlKey||e.shiftKey);gst=rot?{m:'rot',x:e.clientX,y:e.clientY}:{m:'pan',g:grabAt(e.clientX,e.clientY)}}
@@ -530,14 +530,17 @@ window.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)ret
 // dwa palce: łapię dwa punkty terenu i trzymam je pod palcami (przybliżanie, obrót i przesuwanie naraz, jak w mapach Google)
 const nAng=x=>{while(x>Math.PI)x-=2*Math.PI;while(x<-Math.PI)x+=2*Math.PI;return x};
 function twoBegin(){const [a,b]=[...ptr.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,g=grabAt(mx,my),y0=g?g.y:controls.target.y;
-  gst={m:'two',y0,A:rayPlane(a.x,a.y,y0),B:rayPlane(b.x,b.y,y0),d0:Math.hypot(b.x-a.x,b.y-a.y),an0:Math.atan2(b.y-a.y,b.x-a.x),mx0:mx,my0:my,my,lock:null,rot:null,a0:a.y,b0:b.y}}
+  const A=rayPlane(a.x,a.y,y0),B=rayPlane(b.x,b.y,y0);gst={m:'two',y0,A,B,scr:!A||!B,g,pd:Math.hypot(b.x-a.x,b.y-a.y),pan:Math.atan2(b.y-a.y,b.x-a.x),d0:Math.hypot(b.x-a.x,b.y-a.y),an0:Math.atan2(b.y-a.y,b.x-a.x),mx0:mx,my0:my,my,lock:null,rot:null,a0:a.y,b0:b.y}}
 function twoMove(){const [a,b]=[...ptr.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.hypot(b.x-a.x,b.y-a.y);
   const tw=nAng(Math.atan2(b.y-a.y,b.x-a.x)-gst.an0),sc=d/Math.max(1,gst.d0);
   // pochylanie: oba palce jadą razem w górę lub w dół, bez rozsuwania i skręcania
   const da0=a.y-gst.a0,db0=b.y-gst.b0,same=da0*db0>0&&Math.abs(da0)>8&&Math.abs(db0)>8;
   if(!gst.lock){if(Math.abs(my-gst.my0)>18&&Math.abs(sc-1)<.08&&Math.abs(tw)<.1&&same)gst.lock='tilt';else if(Math.abs(sc-1)>.04||Math.abs(tw)>.08||Math.abs(mx-gst.mx0)>20||Math.abs(my-gst.my0)>40)gst.lock='zr'}
   if(gst.lock=='tilt'){const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi-(my-gst.my)/H*2.4,c.th);gst.my=my;return}
-  gst.my=my;if(gst.lock!='zr'||!gst.A||!gst.B)return;
+  gst.my=my;if(gst.lock!='zr')return;
+  // palec na niebie (mocno pochylona mapa): liczę z ruchu palców po ekranie
+  if(gst.scr){const an=Math.atan2(b.y-a.y,b.x-a.x),da=nAng(an-gst.pan),f=gst.pd/Math.max(1,d);gst.pd=d;gst.pan=an;zoomAt(f,gst.g);
+    if(gst.rot==null&&Math.abs(tw)>.12)gst.rot=0;if(gst.rot!=null){const c=camNow();camSet(c.tx,c.ty,c.tz,c.r,c.phi,c.th+da)}if(gst.g)panTo(gst.g,mx,my);return}
   // obrót zaczyna się dopiero po wyraźnym skręcie palców (ok. 7°), potem mapa płynnie dogania palce
   const unlock=gst.rot==null&&Math.abs(tw)>.12;
   for(let it=0;it<4;it++){
@@ -606,7 +609,7 @@ function selAtr(a,fly=true){clearSel();selItem={a};const k=AK[a.k],d=fromHotel(a
   openCard();if(fly){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(a.p[0],a.p[1],Math.min(sph.radius,2600))}markList('a',T.atr.indexOf(a));dirty=true}
 let camOn=store.get('cp-cam',true);
 const camImg=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/120000);
-function camView(v){return`<div class="camv"><b>${esc(v.n)}</b>${v.i?`<a class="im" href="${esc(v.w)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(v.n)}" src="${esc(camImg(v.i))}" onerror="this.parentNode.innerHTML='<div class=bad>Obraz z kamery jest teraz niedostępny. Kliknij, aby otworzyć stronę kamery.</div>'"></a>`:`<a class="im" href="${esc(v.w)}" target="_blank" rel="noopener"><div class="bad">Ta kamera to panorama 360°, oglądasz ją na stronie operatora. Kliknij, aby otworzyć.</div></a>`}</div>`}
+function camView(v){return`<div class="camv"><b>${esc(v.n)}</b>${v.i?`<a class="im" href="${esc(v.w)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(v.n)}" src="${esc(camImg(v.i))}" onerror="this.parentNode.innerHTML='<div class=bad>Obraz z kamery jest teraz niedostępny. Kliknij, aby otworzyć stronę kamery.</div>'"></a>`:`<a class="im" href="${esc(v.w)}" target="_blank" rel="noopener"><div class="bad">Tę kamerę (panorama) oglądasz na stronie operatora. Kliknij, aby otworzyć.</div></a>`}</div>`}
 function selCam(c,fly=true){clearSel();selItem={c};
   card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>📷 ${esc(c.n)}</h2><span class="tag" style="background:#1d2733">kamera na żywo</span>${c.a=='przybliżone'?'<span class="tag" style="background:#8a5a00">miejsce przybliżone</span>':''}
   ${c.v.map(camView).join('')}
@@ -632,12 +635,13 @@ function openCard(){card.hidden=false;card.querySelector('.x').onclick=clearSel;
 function markList(k,i){document.querySelectorAll('.it.sel').forEach(n=>n.classList.remove('sel'));const e=document.querySelector(`.it[data-${k}="${i}"]`);if(e)e.classList.add('sel')}
 
 // klik na mapie
-let pd=null,lpT=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-renderer.domElement.addEventListener('pointerdown',e=>{pd=[e.clientX,e.clientY,performance.now(),e.button];clearTimeout(lpT);
+let pd=null,lpT=0,multi=0;const downs=new Set();renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('pointerup',e=>{downs.delete(e.pointerId);if(!downs.size)setTimeout(()=>{if(!downs.size)multi=0},0)});window.addEventListener('pointercancel',e=>{downs.delete(e.pointerId);if(!downs.size)multi=0});
+renderer.domElement.addEventListener('pointerdown',e=>{downs.add(e.pointerId);if(downs.size>1||!e.isPrimary){multi=1;pd=null;clearTimeout(lpT);return}pd=[e.clientX,e.clientY,performance.now(),e.button,e.pointerId];clearTimeout(lpT);
   if(e.button===0)lpT=setTimeout(()=>{if(!pd)return;const rc=renderer.domElement.getBoundingClientRect();const x=pd[0]-rc.left,y=pd[1]-rc.top;pd=null;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}pinAt(x,y)},600)});
 renderer.domElement.addEventListener('pointermove',e=>{if(pd&&Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>8)clearTimeout(lpT)});
 renderer.domElement.addEventListener('pointercancel',()=>{clearTimeout(lpT);pd=null});
-renderer.domElement.addEventListener('pointerup',e=>{clearTimeout(lpT);if(!pd)return;const m=Math.hypot(e.clientX-pd[0],e.clientY-pd[1]),dt=performance.now()-pd[2],btn=pd[3];pd=null;
+renderer.domElement.addEventListener('pointerup',e=>{clearTimeout(lpT);if(!pd||multi||e.pointerId!==pd[4]){if(e.pointerId===(pd&&pd[4]))pd=null;return}const m=Math.hypot(e.clientX-pd[0],e.clientY-pd[1]),dt=performance.now()-pd[2],btn=pd[3];pd=null;
   const rc=renderer.domElement.getBoundingClientRect(),cx=e.clientX-rc.left,cy=e.clientY-rc.top;
   if(btn===2){if(m<6)pinAt(cx,cy);return}if(m>8)return;if(dt>=600){pinAt(cx,cy);return}let best=null,bd=16;
   const test=(p,o)=>{v3.set(p[0],p[1],p[2]).project(camera);if(v3.z>1)return;const d=Math.hypot((v3.x+1)/2*W-cx,(1-v3.y)/2*H-cy);if(d<bd){bd=d;best=o}};
@@ -818,8 +822,8 @@ function rSlad(){
   const b=id=>$(id);b('gOn').onclick=()=>{follow=true;gpsStart()};
   if(b('nShow'))b('nShow').onclick=()=>{selNav(true);if(isPhone())panel.classList.add('closed')};if(b('nEnd'))b('nEnd').onclick=navStop;
   if(b('nHotel'))b('nHotel').onclick=()=>{navTo({x:T.hotel.p[0],z:T.hotel.p[1],n:'Nasz hotel'});if(isPhone())panel.classList.add('closed')};
-  pbody.querySelectorAll('[data-nm]').forEach(x=>x.onclick=()=>{navMode=x.dataset.nm;store.set('cp-navmode',navMode);if(nav&&!nav.done)navTo(nav.tg);rSlad()});
-  pbody.querySelectorAll('[data-nx]').forEach(x=>x.onclick=()=>{navMax=x.dataset.nx;store.set('cp-navmax',navMax);if(nav&&!nav.done)navTo(nav.tg);rSlad()});if(b('gOff'))b('gOff').onclick=gpsStop;
+  pbody.querySelectorAll('[data-nm]').forEach(x=>x.onclick=()=>{navMode=x.dataset.nm;store.set('cp-navmode',navMode);if(nav&&!nav.done)(nav.pl?navPlan(nav.pl):navTo(nav.tg));rSlad()});
+  pbody.querySelectorAll('[data-nx]').forEach(x=>x.onclick=()=>{navMax=x.dataset.nx;store.set('cp-navmax',navMax);if(nav&&!nav.done)(nav.pl?navPlan(nav.pl):navTo(nav.tg));rSlad()});if(b('gOff'))b('gOff').onclick=gpsStop;
   if(b('rStart'))b('rStart').onclick=recStart;if(b('rStop'))b('rStop').onclick=recStop;if(b('rPause'))b('rPause').onclick=()=>{rec.paused=!rec.paused;rSlad()};
   if(b('gpxIn'))b('gpxIn').onchange=e=>{const f=e.target.files[0];if(f)importGpx(f)};
   b('demo').onclick=()=>{demo=demoTrack();showTrack(demo)};
@@ -836,7 +840,7 @@ function rOpcje(){
   <h3>Mapa bez internetu</h3><div id="offBox">${offHtml()}</div>
   <h3>Jakość grafiki</h3><div class="row"><button class="chip" data-pr="1" aria-pressed="${PR==1}">Oszczędna (bateria)</button><button class="chip" data-pr="2" aria-pressed="${PR!=1}">Wysoka</button></div>
   <p class="note">Zdjęcia lotnicze: Ortofoto 2015 © Provincia Autonoma di Trento (dane otwarte). Zdjęcie zrobiono latem; wersję zimową przerobiłem komputerowo (śnieg na łąkach i trasach, oszronione lasy), więc nie pokazuje prawdziwej grubości śniegu. Przebieg tras, wyciągów i lokali pochodzi z OpenStreetMap (stan na ${esc(D.date)}), a ukształtowanie terenu z modelu SRTM (dokładność ok. ±20–30 m). Według ośrodka tras jest ok. 150 km, a w danych OpenStreetMap jest ich mniej. Mapa nie pokazuje, które trasy są dziś otwarte. Gondolki jeżdżą dla ozdoby, a ich liczba i prędkość są umowne.</p>`;
-  pbody.querySelectorAll('[data-ve]').forEach(b=>b.onclick=()=>{VE=+b.dataset.ve;store.set('cp-ve',VE);shapeTerrain();buildOverlays();buildTowns();if(shown){const t=tracks.find(x=>x.id==shown)||demo;t&&drawTrack(t.pts)}const s=selItem;if(s){s.r?selRun(s.r,false):s.l?selLift(s.l,false):s.a?selAtr(s.a,false):s.h?selHotel(false):s.pr!=null?selRoute(s.pr,false):s.nav?selNav(false):s.pin?pinAt(null,null,s.pin):selPoi(s.p,false)}if(nav)navDraw();controls.target.y=Y(controls.target.x,controls.target.z);rOpcje();dirty=true});
+  pbody.querySelectorAll('[data-ve]').forEach(b=>b.onclick=()=>{VE=+b.dataset.ve;store.set('cp-ve',VE);shapeTerrain();buildOverlays();buildTowns();if(shown){const t=tracks.find(x=>x.id==shown)||demo;t&&drawTrack(t.pts)}const s=selItem;if(s){s.r?selRun(s.r,false,true):s.c?selCam(s.c,false):s.plan?selPlan(false):s.l?selLift(s.l,false):s.a?selAtr(s.a,false):s.h?selHotel(false):s.pr!=null?selRoute(s.pr,false):s.nav?selNav(false):s.pin?pinAt(null,null,s.pin):selPoi(s.p,false)}if(nav)navDraw();controls.target.y=Y(controls.target.x,controls.target.z);rOpcje();dirty=true});
   $('oL').onclick=()=>{showLifts=!showLifts;liftsG.visible=showLifts;[pylonMesh,stMesh,roofMesh,gonMesh,chairMesh].forEach(m=>m.visible=showLifts);rOpcje();dirty=true};
   pbody.querySelectorAll('[data-sz]').forEach(b=>b.onclick=async()=>{await setSeason(b.dataset.sz);rOpcje()});
   $('oA').onclick=()=>{animOn=!animOn;store.set('cp-anim',animOn);rOpcje()};
@@ -880,7 +884,7 @@ function buildNav(){
     for(const [v,d] of near(X[u],Z[u],35,v=>isRun(v)&&RI[v]!=RI[u]&&EL[v]<=EL[u]+3))E(u,v,d,'W');             // z trasy na trasę (w dół)
     for(const [v,d] of near(X[u],Z[u],40,isRd)){E(u,v,d,'X');E(v,u,d,'X')}                                    // trasa ↔ ulica
   }
-  return {X,Z,K,adj,EL,near,nRun,nSt}}
+  return {X,Z,K,adj,EL,near,nRun,nSt,RI}}
 function ecost(e,mode,mx){const [v,L,t,i,d]=e;
   if(t=='R')return mode=='pieszo'||RANK.indexOf(d)>mx?null:L/NSPD[d];
   if(t=='L'||t=='Ld'){const l=D.lifts[i];if(mode=='pieszo'&&l.t!='gondola')return null;
@@ -895,7 +899,7 @@ function ends(G2,x,z,start,mode){const h=hAt(x,z),ok=v=>mode!='pieszo'||v>=G2.nR
   let c=G2.near(x,z,250,ok);if(!c.length)c=G2.near(x,z,1500,ok).sort((a,b)=>a[1]-b[1]).slice(0,8);if(!c.length)c=G2.near(x,z,5000,ok).sort((a,b)=>a[1]-b[1]).slice(0,4);
   return c.map(([v,d])=>{const up=start?G2.EL[v]-h:h-G2.EL[v];return[v,d/1.0+Math.max(0,up)*6+4,d]})}
 function navRoute(s,g){if(!NG)NG=buildNav();const G2=NG,mode=navMode,mx=RANK.indexOf(navMax);
-  const src=ends(G2,s.x,s.z,true,mode),dl=ends(G2,g.x,g.z,false,mode),dst=new Map(dl.map(a=>[a[0],a]));if(!src.length||!dst.size)return null;
+  const src=ends(G2,s.x,s.z,true,mode),dl=g.dst||ends(G2,g.x,g.z,false,mode),dst=new Map(dl.map(a=>[a[0],a]));if(!src.length||!dst.size)return null;
   const N=G2.X.length,best=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),pe=new Array(N),H=heap();const s0=new Map();
   for(const [u,c,d] of src)if(c<best[u]){best[u]=c;s0.set(u,[c,d]);H.push(c,u)}
   let bT=Infinity,bU=-1;
@@ -906,7 +910,7 @@ function navRoute(s,g){if(!NG)NG=buildNav();const G2=NG,mode=navMode,mx=RANK.ind
   // linia i kroki
   const line=[[s.x,s.z],[G2.X[u0],G2.Z[u0]]],tm=[0,s0.get(u0)[0]],raw=[{t:'W',L:s0.get(u0)[1],T:s0.get(u0)[0],a:0,b:1}];
   for(const e of es){const [v,L,t,i]=e;line.push([G2.X[v],G2.Z[v]]);const k=ecost(e,mode,mx);tm.push(tm[tm.length-1]+k);raw.push({t:t=='X'?'W':t,i:t=='X'||t=='W'?null:i,L,T:k,a:line.length-2,b:line.length-1})}
-  const q=dst.get(bU);line.push([g.x,g.z]);tm.push(tm[tm.length-1]+q[1]);raw.push({t:'W',L:q[2],T:q[1],a:line.length-2,b:line.length-1});
+  const q=dst.get(bU);line.push(g.dst?[G2.X[bU],G2.Z[bU]]:[g.x,g.z]);tm.push(tm[tm.length-1]+q[1]);raw.push({t:'W',L:q[2],T:q[1],a:line.length-2,b:line.length-1});
   const key=x=>x.t=='S'?'S'+(T.roads[x.i].n||'#'+x.i):x.t=='P'?'P'+(T.paths[x.i].n||'#'+x.i):x.t=='W'?'W':x.t+x.i;
   let st=[];for(const x of raw){const l=st[st.length-1];if(l&&key(l)==key(x)){l.L+=x.L;l.T+=x.T;l.b=x.b}else st.push(Object.assign({},x))}
   // drobne odcinki doklejam do sąsiada
@@ -915,25 +919,25 @@ function navRoute(s,g){if(!NG)NG=buildNav();const G2=NG,mode=navMode,mx=RANK.ind
       else if(small&&st[k+1]){const n=st[k+1];n.L+=x.L;n.T+=x.T;n.a=x.a}else o.push(x)}
     st=[];for(const x of o){const l=st[st.length-1];if(l&&key(l)==key(x)){l.L+=x.L;l.T+=x.T;l.b=x.b}else st.push(x)}}
   const cum=[0];for(let k=1;k<line.length;k++)cum.push(cum[k-1]+Math.hypot(line[k][0]-line[k-1][0],line[k][1]-line[k-1][1]));
-  return{line,tm,cum,st,T:tm[tm.length-1],L:cum[cum.length-1],mode,mx:navMax}}
+  return{line,tm,cum,st,T:tm[tm.length-1],L:cum[cum.length-1],mode,mx:navMax,endNode:bU}}
 const dirAt=(r,a,b)=>{const p=r.line[a],q=r.line[Math.min(b,r.line.length-1)];return[q[0]-p[0],q[1]-p[1]]};
 function turnTxt(r,k){const x=r.st[k];if(!k)return'Idź';const pv=r.st[k-1],a=dirAt(r,Math.max(pv.a,pv.b-2),pv.b),b=dirAt(r,x.a,Math.min(x.b,x.a+2));
   const ang=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])*180/Math.PI;return Math.abs(ang)<35?'Idź prosto':Math.abs(ang)>150?'Zawróć i idź':ang>0?'Skręć w prawo':'Skręć w lewo'}
 const minTxt=s=>s<60?'<1 min':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+String(Math.round(s%3600/60)).padStart(2,'0')+' min';
 function navStep(r,k){const x=r.st[k];
-  if(x.t=='R'){const u=D.runs[x.i];return{ic:'⛷',c:DIFF[x.i!=null?u.d:'b'].h,n:u.n?`Zjedź trasą ${u.ref?u.ref+'. ':''}${u.n}`:'Zjedź łącznikiem',m:kmTxt(x.L)}}
+  if(x.t=='R'){const u=D.runs[x.i];return{ic:'⛷',c:DIFF[x.i!=null?u.d:'b'].h,n:(x.pk?`Plan ${x.pk}/${x.pn}: `:'')+(u.n?`Zjedź trasą ${u.ref?u.ref+'. ':''}${u.n}`:'Zjedź łącznikiem'),m:kmTxt(x.L)}}
   if(x.t=='L'){const l=D.lifts[x.i];return{ic:'🚡',c:'#2b2f36',n:`Wjedź: ${l.n||LT[l.t]||'wyciąg'}`,m:`${fmt(l.bot)}→${fmt(l.top)} m · ${minTxt(x.T)}`}}
   if(x.t=='Ld'){const l=D.lifts[x.i];return{ic:'🚡',c:'#2b2f36',n:`Zjedź gondolą w dół: ${l.n}`,m:minTxt(x.T)}}
   if(x.t=='S'){const n=T.roads[x.i].n;return{ic:'🚶',c:'#8d6e63',n:`${turnTxt(r,k)} ${n?'ulicą '+n:'drogą'}`,m:kmTxt(x.L)}}
   if(x.t=='P'){const n=T.paths[x.i].n;return{ic:'🥾',c:'#a1887f',n:`${turnTxt(r,k)} ścieżką${n?' '+n:''}`,m:kmTxt(x.L)}}
-  const last=k==r.st.length-1;return{ic:'🚶',c:'#9aa5b1',n:last?'Dojdź do celu':k==0?'Dojdź do początku drogi':'Przejdź kawałek pieszo',m:kmTxt(x.L)}}
+  const last=k==r.st.length-1,nx=r.st[k+1];return{ic:'🚶',c:'#9aa5b1',n:last?'Dojdź do celu':k==0?'Dojdź do początku drogi':nx&&nx.pk&&!(r.st[k-1]&&r.st[k-1].pk==nx.pk)?`Dojdź na start trasy ${nx.pk} planu`:'Przejdź kawałek pieszo',m:kmTxt(x.L)}}
 function navDraw(){while(navG.children.length){const c=navG.children.pop();c.geometry.dispose()}if(!nav||!nav.r)return;const r=nav.r;
   for(const x of r.st){let arr;if(x.t=='L'||x.t=='Ld'){const l=D.lifts[x.i];arr=l.path?l.pick.flatMap(p=>p):drape(l.p,4*VE)}else arr=drape(r.line.slice(x.a,x.b+1),14*VE,12);
     if(arr.length>=6)navG.add(fat(arr,navM1,30),fat(arr,navM2,31))}
   navM1.resolution.set(W*PR,H*PR);navM2.resolution.set(W*PR,H*PR);dirty=true}
-function navProj(r,x,z,from){let bd=Infinity,bs=0;for(let k=0;k<r.line.length-1;k++){const a=r.line[k],b=r.line[k+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;
-  let t=((x-a[0])*dx+(z-a[1])*dz)/L2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z),s=r.cum[k]+t*Math.sqrt(L2),pen=s<from-150?400:0;
-  if(d+pen<bd){bd=d+pen;bs=s}}return{d:bd,s:bs}}
+function navProj(r,x,z,from){let bd=Infinity,bs=0,d0=Infinity,s0=0;for(let k=0;k<r.line.length-1;k++){const a=r.line[k],b=r.line[k+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;
+  let t=((x-a[0])*dx+(z-a[1])*dz)/L2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z),s=r.cum[k]+t*Math.sqrt(L2),pen=s<from-150||s>from+3000?400:0;
+  if(d+pen<bd){bd=d+pen;bs=s}if(d<d0){d0=d;s0=s}}return{d:bd,s:bs,d0,s0}}
 function navTimeAt(r,s){for(let k=1;k<r.cum.length;k++)if(r.cum[k]>=s){const f=(s-r.cum[k-1])/Math.max(1e-6,r.cum[k]-r.cum[k-1]);return r.tm[k-1]+(r.tm[k]-r.tm[k-1])*f}return r.T}
 function navStart(){if(me&&me.inside)return{x:me.x,z:me.z,from:'me'};if(T.hotel)return{x:T.hotel.p[0],z:T.hotel.p[1],from:'hotel'};return null}
 function navTo(tg){navTarget=tg;nav={tg,r:null,from:null,busy:1};document.body.classList.add('navigating');const b=$('navbar');b.hidden=false;b.classList.remove('done');$('nvI').textContent='⏳';$('nvT').textContent='Liczę drogę…';$('nvM').textContent=tg.n||'';
@@ -945,12 +949,21 @@ function navTo2(tg){const s=navStart();navTarget=tg;
   nav={tg,r,from:s.from,s:0,off:0,rt:Date.now(),done:false};navDraw();navBar();selNav(true);
   if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();if(s.from=='me')follow=false;if(tab=='slad')rSlad()}
 function navStop(){nav=null;navTarget=null;navDraw();navBar();if(selItem&&selItem.nav)clearSel();if(tab=='slad')rSlad();dirty=true}
-function navReroute(){if(!nav||!me||!me.inside)return;const r=navRoute({x:me.x,z:me.z},nav.tg);nav.rt=Date.now();nav.off=0;if(r){nav.r=r;nav.s=0;nav.from='me';navMsg='';navDraw()}navBar();if(selItem&&selItem.nav)selNav(false)}
+function navReroute(){if(!nav||!me||!me.inside)return;const r=nav.pl?planReroute():navRoute({x:me.x,z:me.z},nav.tg);nav.rt=Date.now();nav.off=0;if(r){nav.r=r;nav.s=0;nav.from='me';navMsg='';navDraw()}navBar();if(selItem&&selItem.nav)selNav(false)}
+function planReroute(){const pl=nav.pl,me0={x:me.x,z:me.z};let j=pl.length;
+  if(nav.r){const p=navProj(nav.r,me.x,me.z,nav.s),sp=p.d0<300&&p.s0>nav.s?p.s0:nav.s,r=nav.r,k=navCur(r,sp),x=r.st[k];
+    if(x.pk&&sp-r.cum[x.a]<150)j=x.pk-1;                       // dopiero zaczynam tę trasę planu: wracam na nią
+    else for(let q=k+1;q<r.st.length;q++)if(r.st[q].pk){j=r.st[q].pk-1;break}}
+  else j=0;
+  if(j>=pl.length)return skiRoute(me0,nav.tg);
+  const r=planRoute(me0,pl,j);return r.err?null:r}
 function navOnPos(){if(!nav||nav.busy||nav.done||!me||!me.inside)return;
-  if(Math.hypot(me.x-nav.tg.x,me.z-nav.tg.z)<Math.max(30,Math.min(60,me.acc||0))){nav.done=true;navBar();try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}return}
+  if(Math.hypot(me.x-nav.tg.x,me.z-nav.tg.z)<Math.max(30,Math.min(60,me.acc||0))&&(!nav.pl||!nav.r||nav.s>nav.r.L-400)){nav.done=true;navBar();try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}return}
   if(nav.from!='me'){if(Date.now()-(nav.rt||0)>3000)navReroute();return}if(!nav.r)return;
-  const p=navProj(nav.r,me.x,me.z,nav.s);if(p.d>Math.max(70,(me.acc||0)*1.5)){nav.off++;if(nav.off>=2&&Date.now()-nav.rt>15000)navReroute();else navBar();return}
-  nav.off=0;if(p.s>nav.s-40)nav.s=Math.max(nav.s,p.s);navBar()}
+  const p=navProj(nav.r,me.x,me.z,nav.s),thr=Math.max(70,(me.acc||0)*1.5);
+  if(p.d>thr&&p.d0<=thr&&p.s0>nav.s){nav.jump=(nav.jump||0)+1;if(nav.jump>=2){p.d=p.d0;p.s=p.s0}}else nav.jump=0;
+  if(p.d>thr){nav.off++;if(nav.off>=2&&Date.now()-nav.rt>15000)navReroute();else navBar();return}
+  nav.off=0;nav.jump=0;if(p.s>nav.s-40)nav.s=Math.max(nav.s,p.s);const k=navCur(nav.r,nav.s),ch=k!==nav.k;if(ch&&nav.k!=null&&nav.k>=0){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}nav.k=k;navBar();if(ch&&selItem&&selItem.nav)selNav(false)}
 function navCur(r,s){for(let k=0;k<r.st.length;k++)if(r.cum[r.st[k].b]>=s+5)return k;return r.st.length-1}
 function navBar(){const b=$('navbar');document.body.classList.toggle('navigating',!!nav);if(!nav){b.hidden=true;return}b.hidden=false;b.classList.toggle('done',!!nav.done);
   if(nav.done){$('nvI').textContent='🏁';$('nvT').textContent='Jesteś na miejscu';$('nvM').textContent=nav.tg.n||'';$('nvX').textContent='OK';return}$('nvX').textContent='Stop';
@@ -963,33 +976,66 @@ $('navbar').onclick=e=>{if(e.target.id=='nvX')return;if(nav)selNav(true)};
 $('nvX').onclick=e=>{e.stopPropagation();navStop()};
 function selNav(fly=true){if(!nav)return;clearSel();selItem={nav:1};const r=nav.r;
   const MD={narty:'na nartach',pieszo:'pieszo'};
-  let h=`<button class="x" aria-label="Zamknij">×</button><h2>Do: ${esc(nav.tg.n||'wybrany punkt')}</h2><span class="tag" style="background:#00838f">Prowadzenie ${MD[navMode]}</span>`;
+  let h=`<button class="x" aria-label="Zamknij">×</button><h2>${nav.pl?'Mój plan dnia':'Do: '+esc(nav.tg.n||'wybrany punkt')}</h2><span class="tag" style="background:#00838f">Prowadzenie ${MD[nav.pl?'narty':navMode]}</span>`;
   if(nav.from=='hotel')h+=`<div class="warn" style="margin-top:0">Nie widzę Twojej pozycji, więc liczę drogę od hotelu. Gdy GPS złapie sygnał na miejscu, przeliczę ją od Ciebie.</div>`;
   if(nav.busy)h+=`<p class="note">Liczę drogę…</p>`;else if(!r)h+=`<div class="warn">${esc(navMsg||'Brak drogi.')}</div>`;
   else{const k0=navCur(r,nav.s);h+=`<div class="grid"><div><b>${kmTxt(r.L)}</b><span>cała droga</span></div><div><b>${minTxt(r.T)}</b><span>szacowany czas</span></div><div><b>${r.st.filter(x=>x.t=='L'||x.t=='Ld').length}</b><span>wyciągów</span></div></div>
-    <ol class="steps">${r.st.map((x,k)=>{const s=navStep(r,k);return`<li style="${k<k0?'opacity:.45':''}"><i class="d" style="background:${s.c}"></i><span>${esc(s.n)}</span><small>${s.m}</small></li>`}).join('')}<li><i class="d" style="background:#00838f"></i><span>🏁 ${esc(nav.tg.n||'Cel')}</span><small></small></li></ol>`}
+    <ol class="steps">${r.st.map((x,k)=>{const s=navStep(r,k);return`<li style="${k<k0?'opacity:.45':k==k0?'font-weight:700':''}${x.pk?';background:#e91e6312':''}"><i class="d" style="background:${s.c}"></i><span>${esc(s.n)}</span><small>${s.m}</small></li>`}).join('')}<li><i class="d" style="background:#00838f"></i><span>🏁 ${esc(nav.tg.n||'Cel')}</span><small></small></li></ol>`}
   h+=`<div class="row" style="margin-top:10px"><button class="btn" id="nvAll">Pokaż całą drogę</button><button class="btn pri" id="nvEnd">Zakończ prowadzenie</button></div>
   <div class="note">Drogę liczę po trasach, wyciągach i ulicach z OpenStreetMap, bez internetu. Czasy są szacunkowe. Nie wiem, które trasy i wyciągi są dziś zamknięte: kieruj się drogowskazami na stoku.</div>`;
   card.innerHTML=h;openCard();$('nvEnd').onclick=navStop;$('nvAll').onclick=()=>{if(r)fitPts(r.line,1.25)};if(fly&&r)fitPts(r.line,1.25)}
-function runTop(r){let b=null,bh=-1;r.segs.forEach(s=>{const p=s.p[0],h=hAt(p[0],p[1]);if(h>bh){bh=h;b=p}});return b}
+// odcinki trasy łączę w jedną linię z góry na dół (odgałęzienia dalej niż 300 m pomijam)
+function runLine(r){if(r._ln)return r._ln;const left=r.segs.slice();let bi=0,bh=-1;left.forEach((s,i)=>{const h=hAt(s.p[0][0],s.p[0][1]);if(h>bh){bh=h;bi=i}});
+  const ln=left.splice(bi,1)[0].p.slice();for(;;){const e=ln[ln.length-1];let k=-1,kd=300;left.forEach((s,i)=>{const d=Math.hypot(s.p[0][0]-e[0],s.p[0][1]-e[1]);if(d<kd){kd=d;k=i}});if(k<0)break;const q=left.splice(k,1)[0].p;ln.push(...(kd<1?q.slice(1):q))}
+  return r._ln=ln}
+function runTop(r){return runLine(r)[0]}
 function navButton(){const s=selItem;if(!s||s.nav)return;let tg=null;
   if(s.p)tg={x:s.p.p[0],z:s.p.p[1],n:s.p.n};else if(s.a)tg={x:s.a.p[0],z:s.a.p[1],n:s.a.n};else if(s.c)tg={x:s.c.p[0],z:s.c.p[1],n:'kamera '+s.c.n};else if(s.h&&T.hotel)tg={x:T.hotel.p[0],z:T.hotel.p[1],n:'Nasz hotel'};
   else if(s.l)tg={x:s.l.p[0][0],z:s.l.p[0][1],n:'dolna stacja: '+(s.l.n||'wyciąg')};else if(s.r){const p=runTop(s.r);tg={x:p[0],z:p[1],n:'start trasy '+((s.r.ref?s.r.ref+'. ':'')+(s.r.n||''))}}
   else if(s.pin)tg={x:s.pin.x,z:s.pin.z,n:'wybrany punkt'};
-  else if(s.plan&&plan.length){const p=runTop(plan[0]);tg={x:p[0],z:p[1],n:'start planu: '+((plan[0].ref?plan[0].ref+'. ':'')+(plan[0].n||''))}}
-  if(!tg)return;const row=document.createElement('div');row.className='row navrow';row.innerHTML=`<button class="btn nav">➜ ${s.plan?'Prowadź na start planu':'Prowadź tutaj'}</button>${me&&me.inside?`<small class="note" style="align-self:center;margin:0">${kmTxt(Math.hypot(tg.x-me.x,tg.z-me.z))} ode mnie w linii prostej</small>`:''}`;
-  row.firstChild.onclick=()=>{navTo(tg);if(isPhone())panel.classList.add('closed')};const tags=card.querySelectorAll(':scope>.tag');(tags.length?tags[tags.length-1]:card.querySelector('h2')).after(row)}
+  else if(s.plan&&plan.length)tg={plan:1};
+  if(!tg)return;const row=document.createElement('div');row.className='row navrow';row.innerHTML=`<button class="btn nav">➜ ${tg.plan?'Prowadź przez cały plan':'Prowadź tutaj'}</button>${me&&me.inside&&!tg.plan?`<small class="note" style="align-self:center;margin:0">${kmTxt(Math.hypot(tg.x-me.x,tg.z-me.z))} ode mnie w linii prostej</small>`:''}`;
+  row.firstChild.onclick=()=>{tg.plan?navPlan():navTo(tg);if(isPhone())panel.classList.add('closed')};const tags=card.querySelectorAll(':scope>.tag');(tags.length?tags[tags.length-1]:card.querySelector('h2')).after(row)}
 
 // ---------- mój plan dnia: kilka tras po kolei, łączniki i wyciągi liczę sam ----------
 let plan=(store.get('cp-plan',[])||[]).map(i=>D.runs.find(r=>r.i==i)).filter(Boolean);const planCache=new Map();
-function runBot(r){let b=null,bh=1e9;r.segs.forEach(s=>{const p=s.p[s.p.length-1],h=hAt(p[0],p[1]);if(h<bh){bh=h;b=p}});return b}
+function runBot(r){const l=runLine(r);return l[l.length-1]}
 function runPts(r){return r.segs.flatMap(s=>s.p)}
 function planSave(){store.set('cp-plan',plan.map(r=>r.i));planMarks()}
+function skiRoute(s,g){const m=navMode,mx=navMax;navMode='narty';let r=null;try{r=navRoute(s,g);if(!r){navMax='f';r=navRoute(s,g);if(r)r.hard=1}}finally{navMode=m;navMax=mx}return r}
+function runCum(r){if(r._cu)return r._cu;const l=runLine(r),c=[0];for(let i=1;i<l.length;i++)c.push(c[i-1]+Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));return r._cu=c}
+function runNear(r,x,z){const l=runLine(r),c=runCum(r);let bd=1e9,bi=0,bs=0,bp=null;for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;let t=((x-a[0])*dx+(z-a[1])*dz)/L2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z);if(d<bd){bd=d;bi=i;bs=c[i]+t*Math.sqrt(L2);bp=[a[0]+dx*t,a[1]+dz*t]}}return{d:bd,i:bi,s:bs,p:bp}}
+// droga z punktu s na trasę r: na sam start albo (gdy prościej) wjazd na nią w górnej części, do ~500 m od startu
+function toRun(s,r){if(!NG)NG=buildNav();const g=runTop(r),ri=D.runs.indexOf(r),lim=Math.min(500,r.L*.35),dst=ends(NG,g[0],g[1],false,'narty');
+  for(let v=0;v<NG.nRun;v++)if(NG.RI[v]==ri){const q=runNear(r,NG.X[v],NG.Z[v]);if(q.d<25&&q.s>5&&q.s<=lim)dst.push([v,q.s*.6+4,0])}
+  const rt=skiRoute(s,{x:g[0],z:g[1],dst});if(!rt)return null;
+  const e=rt.line[rt.line.length-1],q=runNear(r,e[0],e[1]);rt.join=q.d<30&&q.s>5?{i:q.i,p:q.p}:0;if(rt.join)rt.line[rt.line.length-1]=q.p;return rt}
 function planConn(a,b){const k=a.i+'>'+b.i+'>'+navMax;if(planCache.has(k))return planCache.get(k);
   const s=runBot(a),g=runTop(b);let r=null;
-  if(Math.hypot(s[0]-g[0],s[1]-g[1])<40)r={st:[],T:0,L:0,line:[],near:1};
-  else{const m=navMode,mx=navMax;navMode='narty';try{r=navRoute({x:s[0],z:s[1]},{x:g[0],z:g[1]});if(!r){navMax='f';r=navRoute({x:s[0],z:s[1]},{x:g[0],z:g[1]});if(r)r.hard=1}}finally{navMode=m;navMax=mx}}
+  if(Math.hypot(s[0]-g[0],s[1]-g[1])<40)r={st:[],T:0,L:0,line:[],tm:[],near:1,join:0};
+  else r=toRun({x:s[0],z:s[1]},b);
   planCache.set(k,r);return r}
+// jedna droga przez cały plan: dojazd na start, trasa 1, łącznik, trasa 2, … (od trasy j0)
+function planRoute(start,pl,j0=0){const R={line:[],tm:[],st:[]},N=pl.length;
+  const add=(part,extra)=>{if(!part||!part.line.length)return;const off=R.line.length,t0=R.tm.length?R.tm[R.tm.length-1]:0;
+    part.line.forEach((p,i)=>{R.line.push(p);R.tm.push(t0+part.tm[i])});
+    part.st.forEach((x,i)=>R.st.push(Object.assign({},x,extra,{a:x.a+off-(i==0&&off>0?1:0),b:x.b+off})))};
+  let join=0;
+  if(start){const g=runTop(pl[j0]);if(Math.hypot(start.x-g[0],start.z-g[1])>35){const r0=toRun(start,pl[j0]);if(!r0)return{err:'Nie znalazłem drogi na start trasy '+(j0+1)+'.'};add(r0,{lg:'start'});join=r0.join||0}}
+  for(let k=j0;k<N;k++){const r=pl[k],ln=join?[join.p,...runLine(r).slice(join.i+1)]:runLine(r),tm=[0];for(let i=1;i<ln.length;i++)tm.push(tm[i-1]+Math.hypot(ln[i][0]-ln[i-1][0],ln[i][1]-ln[i-1][1])/NSPD[r.d]);
+    add({line:ln,tm,st:[{t:'R',i:D.runs.indexOf(r),L:r.L,T:tm[tm.length-1],a:0,b:ln.length-1}]},{pk:k+1,pn:N,jn:!!join});
+    join=0;if(k<N-1){const c=planConn(r,pl[k+1]);if(!c)return{err:`Nie znalazłem połączenia między trasą ${k+1} i ${k+2} planu.`};if(c.line.length)add(c,{lg:'conn'});join=c.join||0}}
+  const cum=[0];for(let k=1;k<R.line.length;k++)cum.push(cum[k-1]+Math.hypot(R.line[k][0]-R.line[k-1][0],R.line[k][1]-R.line[k-1][1]));
+  // „zjedź trasą 73” z łącznika i zaraz „Plan 2: zjedź trasą 73” to jeden krok
+  const st=[];for(const x of R.st){const l=st[st.length-1];if(l&&l.t=='R'&&x.t=='R'&&l.i==x.i&&!(l.pk&&x.pk)){l.b=x.b;l.T+=x.T;if(x.pk){l.pk=x.pk;l.pn=x.pn}}else st.push(x)}R.st=st;
+  R.st.forEach(x=>{x.L=cum[x.b]-cum[x.a]});
+  return Object.assign(R,{cum,T:R.tm[R.tm.length-1],L:cum[cum.length-1],mode:'narty',mx:navMax})}
+function navPlan(given){const pl=given||plan.slice();if(!pl.length)return;const e=runBot(pl[pl.length-1]);if(planOn)planSet(false);
+  const tg={x:e[0],z:e[1],n:'koniec planu ('+pl.length+' '+(pl.length==1?'trasa':pl.length<5?'trasy':'tras')+')'};
+  navTarget=tg;nav={tg,r:null,from:null,busy:1,pl};document.body.classList.add('navigating');const b=$('navbar');b.hidden=false;b.classList.remove('done');$('nvI').textContent='⏳';$('nvT').textContent='Liczę drogę przez plan…';$('nvM').textContent='';
+  setTimeout(()=>{const s=navStart();const r=planRoute(s,pl);navMsg=r.err||'';
+    nav={tg,r:r.err?null:r,from:s?s.from:null,s:0,off:0,rt:Date.now(),done:false,pl,k:-1};navDraw();navBar();selNav(true);
+    if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();if(s&&s.from=='me')follow=false;if(tab=='slad')rSlad()},40)}
 function planCalc(){let km=0,drop=0,T=0,wyc=0,miss=0;const cn=[];
   plan.forEach((r,k)=>{km+=r.L;drop+=r.top-r.bot;T+=r.L/NSPD[r.d];
     if(k<plan.length-1){const c=planConn(r,plan[k+1]);cn.push(c);if(!c){miss++;return}T+=c.T;wyc+=c.st.filter(x=>x.t=='L').length;
