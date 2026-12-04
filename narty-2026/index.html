@@ -67,7 +67,7 @@ body{background:#cfdeea;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-se
 .tools .on{background:#1a73e8;color:#fff;border-color:#1a73e8}
 #compass svg{transition:transform .1s}
 .panel{position:absolute;background:var(--ui);border:1px solid var(--line);box-shadow:0 4px 18px #0003;display:flex;flex-direction:column}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs{display:flex;border-bottom:1px solid var(--line);touch-action:none}
 .tabs button{flex:1;min-height:48px;border:0;background:none;color:var(--mute);font:600 14px Barlow,sans-serif;cursor:pointer;border-bottom:3px solid transparent}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .body{overflow:auto;padding:12px 14px 16px;flex:1}
@@ -114,11 +114,16 @@ input[type=search]{font:16px Barlow,sans-serif;width:100%;padding:9px 12px;borde
 .steps .d{width:12px;height:12px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0003}
 .steps small{color:var(--mute);white-space:nowrap}
 .panel,#card{z-index:3}
+.grab{display:none;align-items:center;justify-content:space-between;padding:4px 8px 0 14px;touch-action:none}
+.grab i{width:44px;height:5px;border-radius:3px;background:var(--line);position:absolute;left:50%;top:7px;transform:translateX(-50%)}
+.grab b{font:600 13px Barlow,sans-serif;color:var(--mute)}
+.grab button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--ui2);color:var(--ink);font:700 15px Barlow,sans-serif;cursor:pointer}
 #view{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.navbar{pointer-events:auto;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;background:#00838f;color:#fff;border-radius:12px;padding:7px 8px 7px 10px;box-shadow:0 2px 10px #0005;width:min(440px,calc(100vw - 90px));cursor:pointer}
+.navbar{pointer-events:auto;display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:6px;align-items:center;background:#00838f;color:#fff;border-radius:12px;padding:7px 8px 7px 10px;box-shadow:0 2px 10px #0005;width:min(440px,calc(100vw - 90px));cursor:pointer}
 .navbar .ni{font-size:24px;line-height:1;text-align:center}
 .navbar b{display:block;font:700 17px/1.15 Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .navbar small{display:block;font-size:13px;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.navbar #nvV{padding:7px 7px;font-size:16px;line-height:1}
 .navbar button{background:#fff;color:#00838f;border:0;border-radius:8px;font:700 13px Barlow,sans-serif;padding:7px 9px;cursor:pointer}
 .navbar.done{background:#2e7d32}.navbar.done button{color:#2e7d32}
 body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-inset-top,0px)) + 76px)}
@@ -159,6 +164,7 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
 @media(max-width:819px){
  .panel{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:52svh;padding-bottom:env(safe-area-inset-bottom,0px)}
  .panel.closed .body{display:none}
+ .panel:not(.closed) .grab{display:flex}
  .panel:not(.closed){height:52svh}
  #card{left:8px;right:8px;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-height:46svh}
  .panel:not(.closed)~#card{bottom:calc(52svh + 8px);max-height:34svh}
@@ -175,7 +181,7 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
   <div class="top">
     <div class="brand"><h1>Madonna di Campiglio 3D</h1><p>Campiglio · Pinzolo · Folgarida · Marilleva</p></div>
     <div class="recbar" id="recbar" hidden><span>● REC</span><span id="rbT">0:00</span><span id="rbV">0 km/h</span><button id="rbStop">Stop</button></div>
-    <div class="navbar" id="navbar" hidden><div class="ni" id="nvI">➜</div><div><b id="nvT"></b><small id="nvM"></small></div><button id="nvX" aria-label="Zakończ prowadzenie">Stop</button></div>
+    <div class="navbar" id="navbar" hidden><div class="ni" id="nvI">➜</div><div><b id="nvT"></b><small id="nvM"></small></div><button id="nvV" aria-label="Głos prowadzenia">🔊</button><button id="nvX" aria-label="Zakończ prowadzenie">Stop</button></div>
   </div>
   <button class="hotelbtn" id="bHotel" hidden></button>
   <button class="wx" id="bWx" hidden></button>
@@ -192,6 +198,7 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
     <button id="bGps" aria-label="Moja pozycja GPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round"/></svg></button>
   </div>
   <aside class="panel closed" id="panel">
+    <div class="grab" id="pGrab"><i></i><b>przesuń w dół, aby zamknąć</b><button id="pClose" aria-label="Zamknij menu">Zamknij ✕</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-t="trasy" aria-selected="false">Trasy</button>
       <button role="tab" data-t="lokale" aria-selected="false">Lokale</button>
@@ -621,7 +628,7 @@ function camListHtml(){const K=T.cams;if(!K.cams.length&&!K.bez.length)return'';
   ${K.bez.map(v=>`<a class="it" href="${esc(v.w)}" target="_blank" rel="noopener"><span class="n" style="background:#566577;height:24px">📷</span><span>${esc(v.n)}</span><small>strona ↗</small></a>`).join('')}
   <p class="note">Kliknij kamerę, aby zobaczyć obraz i jej miejsce na mapie. Ostatnie dwie nie mają pewnego położenia, więc otwierają tylko stronę kamery.</p>`}
 function camWire(){const t=$('camT');if(t)t.onclick=()=>{camOn=!camOn;store.set('cp-cam',camOn);t.setAttribute('aria-pressed',camOn);dirty=true};
-  pbody.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{selCam(T.cams.cams[+b.dataset.cam]);if(isPhone())panel.classList.add('closed')})}
+  pbody.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{selCam(T.cams.cams[+b.dataset.cam]);if(isPhone())closePanel()})}
 function selHotel(fly=true){const h=T.hotel;if(!h)return;clearSel();selItem={h};
   const near=D.lifts.filter(l=>l.n&&l.t!='tasma'&&l.t!='orczyk').map(l=>({l,d:Math.hypot(l.p[0][0]-h.p[0],l.p[0][1]-h.p[1])})).sort((a,b)=>a.d-b.d).slice(0,3);
   card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>${esc(h.n)}</h2><span class="tag" style="background:#f2a900;color:#1a1300">Nasz hotel</span>
@@ -643,7 +650,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(pd&&Math.hypot(e.clien
 renderer.domElement.addEventListener('pointercancel',()=>{clearTimeout(lpT);pd=null});
 renderer.domElement.addEventListener('pointerup',e=>{clearTimeout(lpT);if(!pd||multi||e.pointerId!==pd[4]){if(e.pointerId===(pd&&pd[4]))pd=null;return}const m=Math.hypot(e.clientX-pd[0],e.clientY-pd[1]),dt=performance.now()-pd[2],btn=pd[3];pd=null;
   const rc=renderer.domElement.getBoundingClientRect(),cx=e.clientX-rc.left,cy=e.clientY-rc.top;
-  if(btn===2){if(m<6)pinAt(cx,cy);return}if(m>8)return;if(dt>=600){pinAt(cx,cy);return}let best=null,bd=16;
+  if(btn===2){if(m<6)pinAt(cx,cy);return}if(m>8)return;if(isPhone()&&!planOn&&dt<600&&!panel.classList.contains('closed')){closePanel();return}if(dt>=600){pinAt(cx,cy);return}let best=null,bd=16;
   const test=(p,o)=>{v3.set(p[0],p[1],p[2]).project(camera);if(v3.z>1)return;const d=Math.hypot((v3.x+1)/2*W-cx,(1-v3.y)/2*H-cy);if(d<bd){bd=d;best=o}};
   if(showLifts)D.lifts.forEach(l=>l.pick.forEach(p=>test(p,{l})));D.runs.forEach(r=>{if(on[r.d])r.pick.forEach(p=>test(p,{r}))});
   if(!best)return clearSel();best.r?selRun(best.r,false):selLift(best.l,false)});
@@ -651,8 +658,15 @@ renderer.domElement.addEventListener('pointerup',e=>{clearTimeout(lpT);if(!pd||m
 // ---------- panel ----------
 const panel=$('panel'),pbody=$('pbody');let tab=null,sec='all',q='';
 const isPhone=()=>matchMedia('(max-width:819px)').matches;
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(isPhone()&&tab==b.dataset.t&&!panel.classList.contains('closed')){panel.classList.add('closed');b.setAttribute('aria-selected','false');return}setTab(b.dataset.t)});
-function setTab(t){tab=t;panel.classList.remove('closed');document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));render()}
+let swiped=0;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(Date.now()-swiped<500)return;if(isPhone()&&tab==b.dataset.t&&!panel.classList.contains('closed')){closePanel();return}setTab(b.dataset.t)});
+// telefon: menu zamykam przyciskiem, stuknięciem w mapę, przesunięciem w dół i systemowym „wstecz”
+function closePanel(fromBack){if(panel.classList.contains('closed'))return;panel.classList.add('closed');document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected','false'));dirty=true;
+  if(!fromBack&&history.state&&history.state.menu)try{history.back()}catch(e){}}
+window.addEventListener('popstate',()=>{if(isPhone())closePanel(true)});
+$('pClose').onclick=e=>{e.stopPropagation();closePanel()};
+{let sy=null;const down=e=>{sy=e.clientY},up=e=>{if(sy!=null&&isPhone()&&e.clientY-sy>45){swiped=Date.now();closePanel()}sy=null};
+ [$('pGrab'),panel.querySelector('.tabs')].forEach(el=>{el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{sy=null})})}
+function setTab(t){if(isPhone()&&panel.classList.contains('closed')&&!(history.state&&history.state.menu))try{history.pushState({menu:1},'')}catch(e){}tab=t;panel.classList.remove('closed');document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));render()}
 function render(){({trasy:rTrasy,lokale:rLokale,atr:rAtr,pogoda:rPogoda,slad:rSlad,opcje:rOpcje})[tab]()}
 // ---------- proponowane trasy dnia ----------
 function stepTxt(st){if(st.t=='W')return{c:'#9aa5b1',n:`Przejdź ok. ${fmt(Math.round(st.L/10)*10)} m`,m:''};
@@ -709,10 +723,10 @@ function rAtr(){
   <p class="note">Wybrane miejsca do odwiedzenia i zabawy, posortowane od najbliższych do hotelu (odległość w linii prostej). Kliknij, aby zobaczyć opis, Google Maps i trasę z hotelu.</p>
   ${T.hotel?`<button class="it" id="aH"><span class="n" style="background:#f2a900;color:#1a1300;height:24px">${BED.replace('width="18" height="18"','width="15" height="15"')}</span><span><b>${esc(T.hotel.n)}</b></span><small>nasz hotel</small></button>`:''}<div id="alist"></div>`;
   pbody.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{const k=b.dataset.ak;atrOn[k]=!atrOn[k];store.set('cp-atr',atrOn);b.setAttribute('aria-pressed',atrOn[k]);al();dirty=true});
-  if($('aH'))$('aH').onclick=()=>{selHotel();if(isPhone())panel.classList.add('closed')};al();
+  if($('aH'))$('aH').onclick=()=>{selHotel();if(isPhone())closePanel()};al();
   function al(){const as=T.atr.filter(a=>atrOn[a.k]).map(a=>[a,fromHotel(a.lat,a.lon)||0]).sort((x,y)=>x[1]-y[1]);
     const el=$('alist');el.innerHTML=as.map(([a,d])=>`<button class="it" data-a="${T.atr.indexOf(a)}"><span class="n" style="background:${AK[a.k].c};height:24px">${AK[a.k].i.replace('<svg','<svg width="14" height="14"')}</span><span>${esc(a.n)}</span><small>${kmTxt(d)}</small></button>`).join('')||'<p class="note">Włącz któryś filtr powyżej.</p>';
-    el.onclick=e=>{const b=e.target.closest('.it');if(!b)return;selAtr(T.atr[+b.dataset.a]);if(isPhone())panel.classList.add('closed')}}
+    el.onclick=e=>{const b=e.target.closest('.it');if(!b)return;selAtr(T.atr[+b.dataset.a]);if(isPhone())closePanel()}}
 }
 function rTrasy(){
   const ord=['g','b','r','k','f'].filter(k=>D.runs.some(r=>r.d==k));
@@ -722,7 +736,7 @@ function rTrasy(){
   ${T.prop.length?`<h3 style="margin-top:2px">Proponowane trasy dnia</h3>${T.prop.map((pr,k)=>`<button class="it" data-rt="${k}"><span class="n" style="background:#e91e63">${k+1}</span><span>${esc(pr.n)}</span><small>${pr.km.toLocaleString('pl-PL')} km · ${pr.wyc} wyc.</small></button>`).join('')}<h3>Wszystkie trasy</h3>`:''}
   <div class="row"><button class="chip" data-s="all" aria-pressed="${sec=='all'}">Wszystkie</button>${D.sectors.map(s=>`<button class="chip" data-s="${s.k}" aria-pressed="${sec==s.k}">${esc(s.n)}</button>`).join('')}</div><div id="list"></div>`;
   const ql=$('q');ql.oninput=()=>{q=ql.value;list()};planWire();
-  pbody.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{selRoute(+b.dataset.rt);if(isPhone())panel.classList.add('closed')});
+  pbody.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{selRoute(+b.dataset.rt);if(isPhone())closePanel()});
   pbody.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);D.runs.forEach(r=>r.objs.forEach(o=>o.visible=on[r.d]));list();dirty=true});
   pbody.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sec=b.dataset.s;pbody.querySelectorAll('[data-s]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s==sec));list();
     const pts=sec=='all'?allPts:D.runs.filter(r=>r.s==sec).flatMap(r=>r.segs.flatMap(s=>s.p));fitPts(pts,1.3)});
@@ -735,7 +749,7 @@ function rTrasy(){
       h+=`<h3>${esc(s.n)}</h3>`+rs.map(r=>`<button class="it" data-r="${r.i}"><span class="n" style="background:${DIFF[r.d].h}">${esc(r.ref||'·')}</span><span>${esc(r.n||'Bez nazwy')}</span><small>${km(r.L)} km · ${fmt(r.top-r.bot)} m</small></button>`).join('')
        +ls.map(([l,i])=>`<button class="it" data-l="${i}"><span class="n" style="background:#2b2f36">▲</span><span>${esc(l.n)}</span><small>${fmt(l.bot)}→${fmt(l.top)} m</small></button>`).join('')}
     const el=$('list');el.innerHTML=h||'<p class="note">Nic nie pasuje. Zmień wyszukiwanie lub filtry.</p>';
-    el.onclick=e=>{const b=e.target.closest('.it');if(!b)return;if(b.dataset.r)selRun(D.runs.find(r=>r.i==+b.dataset.r));else selLift(D.lifts[+b.dataset.l]);if(isPhone())panel.classList.add('closed')}}
+    el.onclick=e=>{const b=e.target.closest('.it');if(!b)return;if(b.dataset.r)selRun(D.runs.find(r=>r.i==+b.dataset.r));else selLift(D.lifts[+b.dataset.l]);if(isPhone())closePanel()}}
 }
 function rLokale(){
   pbody.innerHTML=`<input type="search" id="q2" placeholder="Szukaj lokalu…" autocomplete="off">
@@ -746,7 +760,7 @@ function rLokale(){
   function pl(){const ql=$('q2').value.trim().toLowerCase();
     const ps=D.pois.filter(p=>(p.k=='parking'?poiOn.parking:p.slope?poiOn.stok:poiOn.miasto)&&(!ql||p.n.toLowerCase().includes(ql))).sort((a,b)=>b.slope-a.slope||b.e-a.e);
     const el=$('plist');el.innerHTML=ps.map(p=>`<button class="it" data-p="${D.pois.indexOf(p)}"><span class="n" style="background:${{schronisko:'#7a3e1d',restauracja:'#b4232f',bar:'#8a5a00',kawiarnia:'#8a5a00',parking:'#1f4fa8'}[p.k]};height:24px;border-radius:50%;width:24px">${p.k=='parking'?'P':ICON[p.k].replace('<svg','<svg width="13" height="13"')}</span><span>${esc(p.n)}</span><small>${KN[p.k]} · ${fmt(p.e)} m</small></button>`).join('')||'<p class="note">Włącz któryś filtr powyżej.</p>';
-    el.onclick=e=>{const b=e.target.closest('.it');if(!b)return;selPoi(D.pois[+b.dataset.p]);if(isPhone())panel.classList.add('closed')}}
+    el.onclick=e=>{const b=e.target.closest('.it');if(!b)return;selPoi(D.pois[+b.dataset.p]);if(isPhone())closePanel()}}
 }
 
 // ---------- GPS i nagrywanie ----------
@@ -820,8 +834,8 @@ function rSlad(){
   h+=`<p class="note">Ślady zapisują się tylko w tej przeglądarce, na tym urządzeniu. Plik GPX otworzysz w Strava, Garmin Connect albo Google Earth.${dl?' W okienku Claude plik zapisze się z końcówką .gpx.txt. Usuń „.txt” z nazwy, wtedy inne aplikacje go odczytają.':''}</p>`;
   pbody.innerHTML=h;
   const b=id=>$(id);b('gOn').onclick=()=>{follow=true;gpsStart()};
-  if(b('nShow'))b('nShow').onclick=()=>{selNav(true);if(isPhone())panel.classList.add('closed')};if(b('nEnd'))b('nEnd').onclick=navStop;
-  if(b('nHotel'))b('nHotel').onclick=()=>{navTo({x:T.hotel.p[0],z:T.hotel.p[1],n:'Nasz hotel'});if(isPhone())panel.classList.add('closed')};
+  if(b('nShow'))b('nShow').onclick=()=>{selNav(true);if(isPhone())closePanel()};if(b('nEnd'))b('nEnd').onclick=navStop;
+  if(b('nHotel'))b('nHotel').onclick=()=>{navTo({x:T.hotel.p[0],z:T.hotel.p[1],n:'Nasz hotel'});if(isPhone())closePanel()};
   pbody.querySelectorAll('[data-nm]').forEach(x=>x.onclick=()=>{navMode=x.dataset.nm;store.set('cp-navmode',navMode);if(nav&&!nav.done)(nav.pl?navPlan(nav.pl):navTo(nav.tg));rSlad()});
   pbody.querySelectorAll('[data-nx]').forEach(x=>x.onclick=()=>{navMax=x.dataset.nx;store.set('cp-navmax',navMax);if(nav&&!nav.done)(nav.pl?navPlan(nav.pl):navTo(nav.tg));rSlad()});if(b('gOff'))b('gOff').onclick=gpsStop;
   if(b('rStart'))b('rStart').onclick=recStart;if(b('rStop'))b('rStop').onclick=recStop;if(b('rPause'))b('rPause').onclick=()=>{rec.paused=!rec.paused;rSlad()};
@@ -940,16 +954,26 @@ function navProj(r,x,z,from){let bd=Infinity,bs=0,d0=Infinity,s0=0;for(let k=0;k
   if(d+pen<bd){bd=d+pen;bs=s}if(d<d0){d0=d;s0=s}}return{d:bd,s:bs,d0,s0}}
 function navTimeAt(r,s){for(let k=1;k<r.cum.length;k++)if(r.cum[k]>=s){const f=(s-r.cum[k-1])/Math.max(1e-6,r.cum[k]-r.cum[k-1]);return r.tm[k-1]+(r.tm[k]-r.tm[k-1])*f}return r.T}
 function navStart(){if(me&&me.inside)return{x:me.x,z:me.z,from:'me'};if(T.hotel)return{x:T.hotel.p[0],z:T.hotel.p[1],from:'hotel'};return null}
-function navTo(tg){navTarget=tg;nav={tg,r:null,from:null,busy:1};document.body.classList.add('navigating');const b=$('navbar');b.hidden=false;b.classList.remove('done');$('nvI').textContent='⏳';$('nvT').textContent='Liczę drogę…';$('nvM').textContent=tg.n||'';
+// ---------- prowadzenie głosowe (mowa przeglądarki, po polsku, bez internetu jeśli telefon ma polski głos) ----------
+let voiceOn=store.get('cp-voice',true);
+function say(t){if(!voiceOn)return;try{const S=window.speechSynthesis;if(!S)return;S.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';
+  const v=S.getVoices().find(v=>/^pl/i.test(v.lang));if(v)u.voice=v;u.rate=1.02;S.speak(u)}catch(e){}}
+function voiceUnlock(){try{const S=window.speechSynthesis;if(S&&voiceOn){const u=new SpeechSynthesisUtterance(' ');u.lang='pl-PL';u.volume=0;S.speak(u)}}catch(e){}}   // iPhone: mowa musi ruszyć z kliknięcia
+function sayTxt(r,k){if(!r||!r.st[k])return'';return navStep(r,k).n.replace(/^Plan (\d+)\/(\d+): /,(m,a,b)=>`Trasa ${a} z ${b} planu. `).replace(/^Wjedź: /,'Wjedź wyciągiem ').replace(/(\d+)\. /,'$1, ')}
+function sayStep(r,k,lead){const a=sayTxt(r,k),b=sayTxt(r,k+1);say((lead||'')+a+(b?'. Potem: '+b+'.':'.'))}
+function voiceBtn(){const b=$('nvV');if(b){b.textContent=voiceOn?'🔊':'🔇';b.setAttribute('aria-pressed',voiceOn)}}
+$('nvV').onclick=e=>{e.stopPropagation();voiceOn=!voiceOn;store.set('cp-voice',voiceOn);voiceBtn();if(voiceOn){voiceUnlock();if(nav&&nav.r&&!nav.done)sayStep(nav.r,navCur(nav.r,nav.s||0),'Głos włączony. ')}else try{speechSynthesis.cancel()}catch(e){}};
+voiceBtn();
+function navTo(tg){voiceUnlock();navTarget=tg;nav={tg,r:null,from:null,busy:1};document.body.classList.add('navigating');const b=$('navbar');b.hidden=false;b.classList.remove('done');$('nvI').textContent='⏳';$('nvT').textContent='Liczę drogę…';$('nvM').textContent=tg.n||'';
   setTimeout(()=>navTo2(tg),40)}
 function navTo2(tg){const s=navStart();navTarget=tg;
   if(!s){navMsg='Nie widzę Twojej pozycji. Włącz GPS.';nav={tg,r:null,from:null};navBar();selNav(true);return}
   if(Math.hypot(s.x-tg.x,s.z-tg.z)<35){nav={tg,r:null,from:s.from,done:true};navBar();return}
   const r=navRoute(s,tg);navMsg=r?'':navMode=='narty'?'Nie znalazłem drogi w wybranym poziomie trudności. Wybierz trudniejsze trasy albo tryb „Pieszo” w zakładce GPS.':'Nie znalazłem drogi pieszo. Spróbuj trybu „Na nartach”.';
-  nav={tg,r,from:s.from,s:0,off:0,rt:Date.now(),done:false};navDraw();navBar();selNav(true);
+  nav={tg,r,from:s.from,s:0,off:0,rt:Date.now(),done:false};navDraw();navBar();selNav(true);if(r)sayStep(r,0,'Prowadzę do: '+(tg.n||'celu')+'. ');else say(navMsg);
   if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();if(s.from=='me')follow=false;if(tab=='slad')rSlad()}
-function navStop(){nav=null;navTarget=null;navDraw();navBar();if(selItem&&selItem.nav)clearSel();if(tab=='slad')rSlad();dirty=true}
-function navReroute(){if(!nav||!me||!me.inside)return;const r=nav.pl?planReroute():navRoute({x:me.x,z:me.z},nav.tg);nav.rt=Date.now();nav.off=0;if(r){nav.r=r;nav.s=0;nav.from='me';navMsg='';navDraw()}navBar();if(selItem&&selItem.nav)selNav(false)}
+function navStop(){try{speechSynthesis.cancel()}catch(e){}nav=null;navTarget=null;navDraw();navBar();if(selItem&&selItem.nav)clearSel();if(tab=='slad')rSlad();dirty=true}
+function navReroute(){if(!nav||!me||!me.inside)return;const r=nav.pl?planReroute():navRoute({x:me.x,z:me.z},nav.tg);nav.rt=Date.now();nav.off=0;if(r){const was=nav.from;nav.r=r;nav.s=0;nav.k=0;nav.pre=-1;nav.from='me';navMsg='';navDraw();sayStep(r,0,was=='me'?'Przeliczyłem drogę. ':'Mam Twoją pozycję. ')}navBar();if(selItem&&selItem.nav)selNav(false)}
 function planReroute(){const pl=nav.pl,me0={x:me.x,z:me.z};let j=pl.length;
   if(nav.r){const p=navProj(nav.r,me.x,me.z,nav.s),sp=p.d0<300&&p.s0>nav.s?p.s0:nav.s,r=nav.r,k=navCur(r,sp),x=r.st[k];
     if(x.pk&&sp-r.cum[x.a]<150)j=x.pk-1;                       // dopiero zaczynam tę trasę planu: wracam na nią
@@ -958,12 +982,13 @@ function planReroute(){const pl=nav.pl,me0={x:me.x,z:me.z};let j=pl.length;
   if(j>=pl.length)return skiRoute(me0,nav.tg);
   const r=planRoute(me0,pl,j);return r.err?null:r}
 function navOnPos(){if(!nav||nav.busy||nav.done||!me||!me.inside)return;
-  if(Math.hypot(me.x-nav.tg.x,me.z-nav.tg.z)<Math.max(30,Math.min(60,me.acc||0))&&(!nav.pl||!nav.r||nav.s>nav.r.L-400)){nav.done=true;navBar();try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}return}
+  if(Math.hypot(me.x-nav.tg.x,me.z-nav.tg.z)<Math.max(30,Math.min(60,me.acc||0))&&(!nav.pl||!nav.r||nav.s>nav.r.L-400)){nav.done=true;navBar();try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}say(nav.pl?'Koniec planu. Jesteś na miejscu.':'Jesteś na miejscu.');return}
   if(nav.from!='me'){if(Date.now()-(nav.rt||0)>3000)navReroute();return}if(!nav.r)return;
   const p=navProj(nav.r,me.x,me.z,nav.s),thr=Math.max(70,(me.acc||0)*1.5);
   if(p.d>thr&&p.d0<=thr&&p.s0>nav.s){nav.jump=(nav.jump||0)+1;if(nav.jump>=2){p.d=p.d0;p.s=p.s0}}else nav.jump=0;
-  if(p.d>thr){nav.off++;if(nav.off>=2&&Date.now()-nav.rt>15000)navReroute();else navBar();return}
-  nav.off=0;nav.jump=0;if(p.s>nav.s-40)nav.s=Math.max(nav.s,p.s);const k=navCur(nav.r,nav.s),ch=k!==nav.k;if(ch&&nav.k!=null&&nav.k>=0){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}nav.k=k;navBar();if(ch&&selItem&&selItem.nav)selNav(false)}
+  if(p.d>thr){nav.off++;if(nav.off==1)say('Zboczyłeś z drogi.');if(nav.off>=2&&Date.now()-nav.rt>15000)navReroute();else navBar();return}
+  nav.off=0;nav.jump=0;if(p.s>nav.s-40)nav.s=Math.max(nav.s,p.s);const k=navCur(nav.r,nav.s),ch=k!==nav.k;if(ch&&nav.k!=null&&nav.k>=0){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}sayStep(nav.r,k,'Teraz: ')}nav.k=k;
+  {const r=nav.r,x=r.st[k],toEnd=r.cum[x.b]-nav.s;if(r.st[k+1]&&nav.pre!==k&&toEnd<=170&&r.cum[x.b]-r.cum[x.a]>250&&x.t!='L'&&x.t!='Ld'){nav.pre=k;say(`Za ${Math.max(50,Math.round(toEnd/50)*50)} metrów: ${sayTxt(r,k+1)}.`)}}navBar();if(ch&&selItem&&selItem.nav)selNav(false)}
 function navCur(r,s){for(let k=0;k<r.st.length;k++)if(r.cum[r.st[k].b]>=s+5)return k;return r.st.length-1}
 function navBar(){const b=$('navbar');document.body.classList.toggle('navigating',!!nav);if(!nav){b.hidden=true;return}b.hidden=false;b.classList.toggle('done',!!nav.done);
   if(nav.done){$('nvI').textContent='🏁';$('nvT').textContent='Jesteś na miejscu';$('nvM').textContent=nav.tg.n||'';$('nvX').textContent='OK';return}$('nvX').textContent='Stop';
@@ -972,7 +997,7 @@ function navBar(){const b=$('navbar');document.body.classList.toggle('navigating
   const toEnd=Math.max(0,r.cum[r.st[k].b]-nav.s),nx=r.st[k+1]?navStep(r,k+1):null;
   $('nvI').textContent=x.ic;$('nvT').textContent=x.n+(nav.from=='me'&&r.st[k].t!='L'&&r.st[k].t!='Ld'?` · ${kmTxt(toEnd)}`:'');
   $('nvM').textContent=(nav.off?'Zboczyłeś z drogi… ':'')+`${kmTxt(left)} · ${minTxt(tl)} · ok. ${eta}`+(nx?` · potem: ${nx.n}`:'')}
-$('navbar').onclick=e=>{if(e.target.id=='nvX')return;if(nav)selNav(true)};
+$('navbar').onclick=e=>{if(e.target.id=='nvX'||e.target.id=='nvV')return;if(nav)selNav(true)};
 $('nvX').onclick=e=>{e.stopPropagation();navStop()};
 function selNav(fly=true){if(!nav)return;clearSel();selItem={nav:1};const r=nav.r;
   const MD={narty:'na nartach',pieszo:'pieszo'};
@@ -995,7 +1020,7 @@ function navButton(){const s=selItem;if(!s||s.nav)return;let tg=null;
   else if(s.pin)tg={x:s.pin.x,z:s.pin.z,n:'wybrany punkt'};
   else if(s.plan&&plan.length)tg={plan:1};
   if(!tg)return;const row=document.createElement('div');row.className='row navrow';row.innerHTML=`<button class="btn nav">➜ ${tg.plan?'Prowadź przez cały plan':'Prowadź tutaj'}</button>${me&&me.inside&&!tg.plan?`<small class="note" style="align-self:center;margin:0">${kmTxt(Math.hypot(tg.x-me.x,tg.z-me.z))} ode mnie w linii prostej</small>`:''}`;
-  row.firstChild.onclick=()=>{tg.plan?navPlan():navTo(tg);if(isPhone())panel.classList.add('closed')};const tags=card.querySelectorAll(':scope>.tag');(tags.length?tags[tags.length-1]:card.querySelector('h2')).after(row)}
+  row.firstChild.onclick=()=>{tg.plan?navPlan():navTo(tg);if(isPhone())closePanel()};const tags=card.querySelectorAll(':scope>.tag');(tags.length?tags[tags.length-1]:card.querySelector('h2')).after(row)}
 
 // ---------- mój plan dnia: kilka tras po kolei, łączniki i wyciągi liczę sam ----------
 let plan=(store.get('cp-plan',[])||[]).map(i=>D.runs.find(r=>r.i==i)).filter(Boolean);const planCache=new Map();
@@ -1030,11 +1055,11 @@ function planRoute(start,pl,j0=0){const R={line:[],tm:[],st:[]},N=pl.length;
   const st=[];for(const x of R.st){const l=st[st.length-1];if(l&&l.t=='R'&&x.t=='R'&&l.i==x.i&&!(l.pk&&x.pk)){l.b=x.b;l.T+=x.T;if(x.pk){l.pk=x.pk;l.pn=x.pn}}else st.push(x)}R.st=st;
   R.st.forEach(x=>{x.L=cum[x.b]-cum[x.a]});
   return Object.assign(R,{cum,T:R.tm[R.tm.length-1],L:cum[cum.length-1],mode:'narty',mx:navMax})}
-function navPlan(given){const pl=given||plan.slice();if(!pl.length)return;const e=runBot(pl[pl.length-1]);if(planOn)planSet(false);
+function navPlan(given){voiceUnlock();const pl=given||plan.slice();if(!pl.length)return;const e=runBot(pl[pl.length-1]);if(planOn)planSet(false);
   const tg={x:e[0],z:e[1],n:'koniec planu ('+pl.length+' '+(pl.length==1?'trasa':pl.length<5?'trasy':'tras')+')'};
   navTarget=tg;nav={tg,r:null,from:null,busy:1,pl};document.body.classList.add('navigating');const b=$('navbar');b.hidden=false;b.classList.remove('done');$('nvI').textContent='⏳';$('nvT').textContent='Liczę drogę przez plan…';$('nvM').textContent='';
   setTimeout(()=>{const s=navStart();const r=planRoute(s,pl);navMsg=r.err||'';
-    nav={tg,r:r.err?null:r,from:s?s.from:null,s:0,off:0,rt:Date.now(),done:false,pl,k:-1};navDraw();navBar();selNav(true);
+    nav={tg,r:r.err?null:r,from:s?s.from:null,s:0,off:0,rt:Date.now(),done:false,pl,k:-1};navDraw();navBar();selNav(true);if(nav.r)sayStep(nav.r,0,`Prowadzę przez plan: ${pl.length} ${pl.length==1?'trasa':pl.length<5?'trasy':'tras'}. `);else say(navMsg);
     if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();if(s&&s.from=='me')follow=false;if(tab=='slad')rSlad()},40)}
 function planCalc(){let km=0,drop=0,T=0,wyc=0,miss=0;const cn=[];
   plan.forEach((r,k)=>{km+=r.L;drop+=r.top-r.bot;T+=r.L/NSPD[r.d];
@@ -1082,7 +1107,7 @@ function planBox(){return`<div class="planbox"><b>Mój plan dnia</b>${plan.lengt
   <div class="note" style="margin:2px 0 6px">${planOn?'Wybieranie włączone: klikaj trasy po kolei na mapie albo na liście poniżej.':'Ułóż swoją kolejność tras. Wyciągi między nimi dobiorę sam.'}</div>
   <div class="row" style="margin:0">${planOn?'<button class="btn" id="pbOff">Zakończ wybieranie</button>':'<button class="btn" id="pbOn" style="background:#e91e63;border-color:#e91e63;color:#fff">Wybieraj trasy po kolei</button>'}${plan.length?'<button class="btn" id="pbShow">Pokaż plan</button>':''}</div></div>`}
 function planWire(){const a=$('pbOn'),b=$('pbOff'),c=$('pbShow');
-  if(a)a.onclick=()=>{planSet(true);selPlan(false)};if(b)b.onclick=()=>{planSet(false);if(plan.length)selPlan()};if(c)c.onclick=()=>{selPlan();if(isPhone())panel.classList.add('closed')}}
+  if(a)a.onclick=()=>{planSet(true);selPlan(false)};if(b)b.onclick=()=>{planSet(false);if(plan.length)selPlan()};if(c)c.onclick=()=>{selPlan();if(isPhone())closePanel()}}
 planMarks();
 const rcst=new THREE.Raycaster();
 function groundAt(cx,cy){rcst.setFromCamera({x:cx/W*2-1,y:-cy/H*2+1},camera);const o=rcst.ray.origin,d=rcst.ray.direction;let t=0,step=Math.max(4,camera.position.distanceTo(controls.target)*.003);
