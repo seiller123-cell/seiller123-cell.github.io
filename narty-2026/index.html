@@ -881,7 +881,7 @@ function rOpcje(){
   pbody.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{PR=b.dataset.pr=='1'?1:Math.min(devicePixelRatio,2);store.set('cp-pr',PR);renderer.setPixelRatio(PR);resize();rOpcje()});
 }
 // ---------- prowadzenie do celu (trasy, wyciągi i ulice z OpenStreetMap) ----------
-function stopFollow(){follow=false}
+function stopFollow(){follow=false;if(nav)nav.followAt=0}
 const NSPD={g:5,b:6.5,r:6.5,k:5.5,f:4},LSPD={gondola:5.5,krzeselko:4.5,orczyk:3},RANK='gbrkf';
 let NG=null,navMode=store.get('cp-navmode','narty'),navMax=store.get('cp-navmax','r'),navMsg='';
 const navG=new THREE.Group();scene.add(navG);
@@ -976,10 +976,16 @@ function navTimeAt(r,s){for(let k=1;k<r.cum.length;k++)if(r.cum[k]>=s){const f=(
 function navStart(){if(me&&me.inside)return{x:me.x,z:me.z,from:'me'};if(T.hotel)return{x:T.hotel.p[0],z:T.hotel.p[1],from:'hotel'};return null}
 // ---------- prowadzenie głosowe (mowa przeglądarki, po polsku, bez internetu jeśli telefon ma polski głos) ----------
 let voiceOn=store.get('cp-voice',true);
-function say(t){if(!voiceOn)return;try{const S=window.speechSynthesis;if(!S)return;S.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';
-  const v=S.getVoices().find(v=>/^pl/i.test(v.lang));if(v)u.voice=v;u.rate=1.02;S.speak(u)}catch(e){}}
+let sayNext=null,sayAt=0;
+function say(t){if(!voiceOn)return;try{const S=window.speechSynthesis;if(!S)return;
+    if(S.speaking&&Date.now()-sayAt<15000){sayNext=t;return}   // mówi: nowy komunikat poczeka do końca zdania
+    S.cancel();sayNow(t)}catch(e){}}
+function sayNow(t){const S=window.speechSynthesis;const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';sayAt=Date.now();
+  const v=S.getVoices().find(v=>/^pl/i.test(v.lang));if(v)u.voice=v;u.rate=1.02;u.onend=u.onerror=()=>{if(sayNext&&voiceOn){const n=sayNext;sayNext=null;try{sayNow(n)}catch(e){}}};S.speak(u)}
 function voiceUnlock(){try{const S=window.speechSynthesis;if(S&&voiceOn){const u=new SpeechSynthesisUtterance(' ');u.lang='pl-PL';u.volume=0;S.speak(u)}}catch(e){}}   // iPhone: mowa musi ruszyć z kliknięcia
 function sayTxt(r,k){if(!r||!r.st[k])return'';return navStep(r,k).n.replace(/^Plan (\d+)\/(\d+): /,(m,a,b)=>`Trasa ${a} z ${b} planu. `).replace(/^Wjedź: /,'Wjedź wyciągiem ').replace(/(\d+)\. /,'$1, ')}
+function kmSay(m){if(m<1000){const v=Math.max(10,Math.round(m/10)*10);return v+' metrów'}const v=Math.round(m/100)/10;if(v%1)return String(v).replace('.',',')+' kilometra';
+  return v+' '+(v==1?'kilometr':v%10>=2&&v%10<=4&&(v%100<12||v%100>14)?'kilometry':'kilometrów')}
 function sayStep(r,k,lead){const a=sayTxt(r,k),b=sayTxt(r,k+1);say((lead||'')+a+(b?'. Potem: '+b+'.':'.'))}
 function voiceBtn(){const b=$('nvV');if(b){b.textContent=voiceOn?'🔊':'🔇';b.setAttribute('aria-pressed',voiceOn)}}
 $('nvV').onclick=e=>{e.stopPropagation();voiceOn=!voiceOn;store.set('cp-voice',voiceOn);voiceBtn();if(voiceOn){voiceUnlock();if(nav&&nav.r&&!nav.done)sayStep(nav.r,navCur(nav.r,nav.s||0),'Głos włączony. ')}else try{speechSynthesis.cancel()}catch(e){}};
@@ -992,7 +998,7 @@ function navTo2(tg){const s=navStart();navTarget=tg;
   const r=navRoute(s,tg);navMsg=r?'':navMode=='narty'?'Nie znalazłem drogi w wybranym poziomie trudności. Wybierz trudniejsze trasy albo tryb „Pieszo” w zakładce GPS.':'Nie znalazłem drogi pieszo. Spróbuj trybu „Na nartach”.';
   nav={tg,r,from:s.from,s:0,off:0,rt:Date.now(),done:false,followAt:s.from=='me'?Date.now()+6000:0};navDraw();navBar();selNav(true);if(r)sayStep(r,0,'Prowadzę do: '+(tg.n||'celu')+'. ');else say(navMsg);
   if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();if(s.from=='me')follow=false;if(tab=='slad')rSlad()}
-function navStop(){try{speechSynthesis.cancel()}catch(e){}nav=null;navTarget=null;navDraw();navBar();if(selItem&&selItem.nav)clearSel();if(tab=='slad')rSlad();dirty=true}
+function navStop(){sayNext=null;try{speechSynthesis.cancel()}catch(e){}nav=null;navTarget=null;navDraw();navBar();if(selItem&&selItem.nav)clearSel();if(tab=='slad')rSlad();dirty=true}
 function navReroute(){if(!nav||!me||!me.inside)return;const r=nav.pl?planReroute():navRoute({x:me.x,z:me.z},nav.tg);nav.rt=Date.now();nav.off=0;if(r){const was=nav.from;nav.r=r;nav.s=0;nav.k=0;nav.pre=-1;nav.pre2=-1;nav.from='me';if(was!='me')nav.followAt=Date.now()+6000;navMsg='';navDraw();sayStep(r,0,was=='me'?'Przeliczyłem drogę. ':'Mam Twoją pozycję. ')}navBar();if(selItem&&selItem.nav)selNav(false)}
 function planReroute(){const pl=nav.pl,me0={x:me.x,z:me.z};let j=pl.length;
   if(nav.r){const p=navProj(nav.r,me.x,me.z,nav.s),sp=p.d0<300&&p.s0>nav.s?p.s0:nav.s,r=nav.r,k=navCur(r,sp),x=r.st[k];
@@ -1006,8 +1012,8 @@ function navOnPos(){if(!nav||nav.busy||nav.done||!me||!me.inside)return;
   if(nav.from!='me'){if(Date.now()-(nav.rt||0)>3000)navReroute();return}if(!nav.r)return;
   const p=navProj(nav.r,me.x,me.z,nav.s),thr=Math.max(70,(me.acc||0)*1.5);
   if(p.d>thr&&p.d0<=thr&&p.s0>nav.s){nav.jump=(nav.jump||0)+1;if(nav.jump>=2){p.d=p.d0;p.s=p.s0}}else nav.jump=0;
-  if(p.d>thr){nav.off++;if(nav.off==1)say('Zboczyłeś z drogi.');if(nav.off>=2&&Date.now()-nav.rt>8000)navReroute();else navBar();return}
-  nav.off=0;nav.jump=0;if(p.s>nav.s-40)nav.s=Math.max(nav.s,p.s);const k=navCur(nav.r,nav.s),ch=k!==nav.k;if(ch&&nav.k!=null&&nav.k>=0){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}const x=nav.r.st[k];say(sayTxt(nav.r,k)+(x.t=='L'||x.t=='Ld'||k==nav.r.st.length-1?'.':', '+kmTxt(nav.r.cum[x.b]-nav.s).replace(' km',' kilometra').replace(' m',' metrów')+'.'))}nav.k=k;
+  if(p.d>thr){nav.off++;if(nav.off==2){say('Zboczyłeś z drogi.');try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(e){}}if(nav.off>=2&&Date.now()-nav.rt>8000)navReroute();else navBar();return}
+  nav.off=0;nav.jump=0;if(p.s>nav.s-40)nav.s=Math.max(nav.s,p.s);const k=navCur(nav.r,nav.s),ch=k!==nav.k;if(ch&&nav.k!=null&&nav.k>=0){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}const x=nav.r.st[k],d=nav.r.cum[x.b]-nav.s;say(sayTxt(nav.r,k)+(x.t=='L'||x.t=='Ld'||k==nav.r.st.length-1||d<15?'.':', '+kmSay(d)+'.'))}nav.k=k;
   {const r=nav.r,x=r.st[k],toEnd=r.cum[x.b]-nav.s,len=r.cum[x.b]-r.cum[x.a],m=navMan(r,k+1);
     if(m&&x.t!='L'&&x.t!='Ld'){const mt=(m.t.charAt(0).toLowerCase()+m.t.slice(1)).replace(/(\d+)\. /g,'$1, ').replace(/^trasa (\d+) z (\d+) planu: /,'trasa $1 z $2 planu. ');
       if(nav.pre!==k&&toEnd<=170&&len>250){nav.pre=k;nav.pre2=k;say(`Za ${Math.max(50,Math.round(toEnd/50)*50)} metrów ${mt}.`)}
@@ -1040,13 +1046,13 @@ function navMan(r,k){const x=r.st[k];if(!x)return null;const pv=r.st[k-1],ang=pv
 function navCur(r,s){for(let k=0;k<r.st.length;k++)if(r.cum[r.st[k].b]>=s+5)return k;return r.st.length-1}
 function navBar(){const b=$('navbar');document.body.classList.toggle('navigating',!!nav);if(!nav){b.hidden=true;return}b.hidden=false;b.classList.toggle('done',!!nav.done);
   const set=(ic,d,t,nx,m)=>{$('nvI').innerHTML=ic;$('nvD').textContent=d||'';$('nvT').textContent=t||'';const n=$('nvN');n.hidden=!nx;n.textContent=nx||'';$('nvM').innerHTML=m||''};
-  b.classList.toggle('off',!!(nav.off&&nav.r&&!nav.done));
+  b.classList.toggle('off',!!(nav.off>=2&&nav.r&&!nav.done));
   if(nav.done){set('🏁','','Jesteś na miejscu','',esc(nav.tg.n||''));$('nvX').textContent='OK'}
   else if(!nav.r)set(nav.busy?'⏳':'⚠️','',nav.busy?'Liczę drogę…':'Brak drogi','',esc(nav.busy?(nav.tg.n||''):navMsg));
   else{$('nvX').textContent='Stop';const r=nav.r,k=navCur(r,nav.s),x=r.st[k],left=Math.max(0,r.L-nav.s),tl=Math.max(0,r.T-navTimeAt(r,nav.s)),
       eta=new Date(Date.now()+tl*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),toEnd=Math.max(0,r.cum[x.b]-nav.s);
     const foot=`<span class="g">${minTxt(tl)}</span> · ${kmTxt(left)} · ${eta}${nav.from=='hotel'?' · liczone od hotelu':''}`;
-    if(nav.off)set('⚠️','','Zboczyłeś z drogi','Wróć na trasę albo zaraz przeliczę nową drogę',foot);
+    if(nav.off>=2)set('⚠️','','Zboczyłeś z drogi','Wróć na trasę albo zaraz przeliczę nową drogę',foot);
     else if(x.t=='L'||x.t=='Ld'){const l=D.lifts[x.i],m=navMan(r,k+1),rest=Math.max(0,navTimeAt(r,r.cum[x.b])-navTimeAt(r,nav.s));
       set('🚡','wysiadka za '+minTxt(rest),(x.t=='Ld'?'Jedziesz gondolą w dół: ':'Jedziesz wyciągiem: ')+(l.n||'wyciąg'),m?'Potem: '+m.t:'Potem: cel',foot)}
     else{const m=navMan(r,k+1);if(m){const m2=navMan(r,k+2);set(m.ic,kmTxt(toEnd),m.t,m2?'Potem: '+m2.t:'Potem: cel '+(nav.tg.n||''),foot)}
@@ -1160,7 +1166,7 @@ function selPlan(fly=true){clearSel();selItem={plan:1};
   if(fly)fitPts(plan.flatMap(runPts),1.2);dirty=true}
 function planCardWire(){const on=$('plOn'),off=$('plOff'),u=$('plUndo'),c=$('plClr');
   if(on)on.onclick=()=>{planSet(true);selPlan(false)};if(off)off.onclick=()=>{planSet(false);selPlan(false)};
-  if(u)u.onclick=()=>planDel(plan.length-1);if(c)c.onclick=()=>{if(!confirm('Usunąć cały plan?'))return;plan=[];planSave();planSet(false);selPlan(false)};
+  if(u)u.onclick=()=>planDel(plan.length-1);if(c)sure(c,()=>{plan=[];planSave();planSet(false);selPlan(false)},'Na pewno wyczyścić? Stuknij jeszcze raz');
   card.querySelectorAll('[data-pd]').forEach(b=>b.onclick=e=>{e.stopPropagation();planDel(+b.dataset.pd)});
   card.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>fitPts(runPts(plan[+b.dataset.pg]),1.4))}
 function planButton(){const s=selItem;if(!s||!s.r)return;const r=s.r,row=document.createElement('div');row.className='row';
@@ -1192,20 +1198,26 @@ function favMarks(){favLabs.forEach(o=>{o.el.remove();const i=labels.indexOf(o);
 function favPoint(s){if(!s||s.fav)return null;if(s.pin)return{x:s.pin.x,z:s.pin.z,n:s.pin.n&&!/^(Wybrany punkt|Punkt ze współrzędnych)$/.test(s.pin.n)?s.pin.n:''};
   if(s.p)return{x:s.p.p[0],z:s.p.p[1],n:s.p.n};if(s.a)return{x:s.a.p[0],z:s.a.p[1],n:s.a.n};if(s.c)return{x:s.c.p[0],z:s.c.p[1],n:'Kamera '+s.c.n};
   if(s.l)return{x:s.l.p[0][0],z:s.l.p[0][1],n:'Dolna stacja: '+(s.l.n||'wyciąg')};if(s.r){const p=runTop(s.r);return{x:p[0],z:p[1],n:'Start trasy '+((s.r.ref?s.r.ref+'. ':'')+(s.r.n||''))}}return null}
-function favAdd(pt){const n=prompt('Nazwa ulubionego miejsca:',pt.n||'Moje miejsce');if(n===null)return null;
-  const f={x:Math.round(pt.x*10)/10,z:Math.round(pt.z*10)/10,n:(n.trim()||'Moje miejsce').slice(0,60),t:Date.now()};favs.push(f);favSave();if(tab=='trasy')rTrasy();return f}
+function favAdd(pt){const f={x:Math.round(pt.x*10)/10,z:Math.round(pt.z*10)/10,n:(pt.n||'Moje miejsce').slice(0,60),t:Date.now()};favs.push(f);favSave();if(tab=='trasy')rTrasy();return f}
+// przycisk „na pewno?”: pierwsze stuknięcie pyta, drugie wykonuje (zamiast okienka, które telefon może zablokować)
+function sure(btn,fn,txt){btn.onclick=()=>{if(btn.dataset.sure){fn();return}btn.dataset.sure=1;const o=btn.textContent;btn.textContent=txt||'Na pewno? Stuknij jeszcze raz';btn.style.background='#c62828';btn.style.color='#fff';btn.style.borderColor='#c62828';
+  setTimeout(()=>{if(!btn.isConnected)return;delete btn.dataset.sure;btn.textContent=o;btn.style.background=btn.style.color=btn.style.borderColor=''},4000)}}
 function favButton(){const pt=favPoint(selItem);if(!pt)return;const ex=favs.find(f=>Math.hypot(f.x-pt.x,f.z-pt.z)<15);
   const row=document.createElement('div');row.className='row';
   row.innerHTML=ex?`<button class="btn" style="border-color:#f2a900">⭐ W ulubionych: ${esc(ex.n)}</button>`:`<button class="btn" style="border-color:#f2a900;color:#8a5a00">☆ Dodaj do ulubionych</button>`;
-  row.firstChild.onclick=()=>{if(ex){selFav(ex,false);return}const f=favAdd(pt);if(f)selFav(f,false)};
+  row.firstChild.onclick=()=>{if(ex){selFav(ex,false);return}const f=favAdd(pt);if(f)selFav(f,false,true)};
   const nr=card.querySelector('.navrow');(nr||card.querySelector('h2')).after(row)}
-function selFav(f,fly=true){if(!f)return;clearSel();selItem={fav:f};const [la,lo]=xz2ll(f.x,f.z);
+function selFav(f,fly=true,fresh){if(!f)return;clearSel();selItem={fav:f};const [la,lo]=xz2ll(f.x,f.z);
   card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>⭐ ${esc(f.n)}</h2><span class="tag" style="background:#f2a900;color:#1d2733">ulubione</span><span class="tag" style="background:#566577">${fmt(hAt(f.x,f.z))} m n.p.m.</span>
   <div class="links"><a class="sec2" href="https://www.google.com/maps/search/?api=1&query=${la.toFixed(5)},${lo.toFixed(5)}" target="_blank" rel="noopener">Google Maps</a></div>
-  <div class="row"><button class="btn" id="fvRen">Zmień nazwę</button><button class="btn" id="fvDel">Usuń z ulubionych</button></div>
+  ${fresh?'<div class="note" style="color:#2e7d32;margin:4px 0 0"><b>✓ Dodane do ulubionych.</b> Gwiazdka zostaje na mapie na stałe. Możesz zmienić nazwę:</div>':''}
+  <div class="row" id="fvNameRow" ${fresh?'':'hidden'}><input id="fvName" type="text" maxlength="60" value="${esc(f.n)}" enterkeyhint="done" style="flex:1;min-width:0;font:600 16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ui2);color:var(--ink)"><button class="btn pri" id="fvSave">Zapisz</button></div>
+  <div class="row"><button class="btn" id="fvRen" ${fresh?'hidden':''}>Zmień nazwę</button><button class="btn" id="fvDel">Usuń z ulubionych</button></div>
   <div class="note">Współrzędne: ${la.toFixed(5)}, ${lo.toFixed(5)}<br>Ulubione zapisuję w pamięci tego telefonu (tej przeglądarki). Zostają po zamknięciu strony i bez internetu.</div>`;openCard();
-  $('fvRen').onclick=()=>{const n=prompt('Nowa nazwa:',f.n);if(n&&n.trim()){f.n=n.trim().slice(0,60);favSave();if(tab=='trasy')rTrasy();selFav(f,false)}};
-  $('fvDel').onclick=()=>{if(!confirm('Usunąć „'+f.n+'” z ulubionych?'))return;const i=favs.indexOf(f);if(i>=0)favs.splice(i,1);favSave();clearSel();if(tab=='trasy')rTrasy()};
+  const save=()=>{const n=$('fvName').value.trim();if(n){f.n=n.slice(0,60);favSave();if(tab=='trasy')rTrasy()}$('fvName').blur();selFav(f,false)};
+  $('fvRen').onclick=()=>{$('fvNameRow').hidden=false;$('fvRen').hidden=true;const i=$('fvName');i.focus();i.select()};
+  $('fvSave').onclick=save;$('fvName').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();save()}};
+  sure($('fvDel'),()=>{const i=favs.indexOf(f);if(i>=0)favs.splice(i,1);favSave();clearSel();if(tab=='trasy')rTrasy()},'Na pewno usunąć? Stuknij jeszcze raz');
   if(fly){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(f.x,f.z,Math.min(sph.radius,2500))}dirty=true}
 function favBox(){return`<div class="planbox" style="border-color:#f2a900"><b>⭐ Ulubione</b>${favs.length?' · '+favs.length:''}
   ${favs.length?favs.map((f,i)=>`<button class="it" data-fv="${i}"><span class="n" style="background:#f2a900;height:24px">⭐</span><span>${esc(f.n)}</span><small>${fmt(hAt(f.x,f.z))} m</small></button>`).join(''):
@@ -1320,7 +1332,7 @@ async function offDownload(grp){if(OFF.busy)return;OFF.busy=true;OFF.err='';offR
   catch(e){OFF.err=/quota/i.test(String(e&&e.name||e))?'Brakuje miejsca w telefonie na całą mapę.':'Pobieranie przerwane. Spróbuj ponownie przez Wi-Fi.'}
   OFF.busy=false;await offCount();offRefresh()}
 // ---------- nowa wersja mapy: telefon sam sprawdza i proponuje odświeżenie ----------
-const APPV='05.12.2026 15:27';let updAt=0;
+const APPV='05.12.2026 19:59';let updAt=0;
 async function checkVer(manual){if(APPV.startsWith('__')||!navigator.onLine)return manual&&updMsg(navigator.onLine?'To wersja robocza.':'Brak internetu, nie mogę sprawdzić.');updAt=Date.now();
   try{const r=await fetch('wersja.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!=APPV)updShow(j.v);else if(manual)updMsg('Masz najnowszą wersję ('+APPV+').')}catch(e){if(manual)updMsg('Nie udało się sprawdzić. Spróbuj za chwilę.')}}
 function updMsg(t){const b=$('updBox');b.innerHTML=`<span>${esc(t)}</span><button id="updX">OK</button>`;b.hidden=false;$('updX').onclick=()=>b.hidden=true}
