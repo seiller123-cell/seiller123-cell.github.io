@@ -10,10 +10,10 @@ function fromCache(r){return caches.match(r,{ignoreSearch:true}).then(m=>m||(r.m
 // strona i dane: najpierw internet (świeże), a gdy go nie ma albo jest bardzo słaby: z pamięci
 function netFirst(r){return new Promise(ok=>{let done=false;const fin=x=>{if(!done&&x){done=true;ok(x)}};
   const t=setTimeout(()=>fromCache(r).then(fin),4000);
-  fetch(r).then(res=>{clearTimeout(t);put(r,res);if(done)return;if(res.ok)fin(res);else fromCache(r).then(m=>fin(m||res))})
+  (r.mode=='navigate'?fetch(r.url,{cache:'no-cache',credentials:'same-origin'}):fetch(r,{cache:'no-cache'})).then(res=>{clearTimeout(t);put(r,res);if(done)return;if(res.ok)fin(res);else fromCache(r).then(m=>fin(m||res))})
    .catch(()=>{clearTimeout(t);fromCache(r).then(m=>{if(!done){done=true;ok(m||Response.error())}})})})}
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET')return;const u=new URL(r.url);
-  if(u.origin==self.location.origin){if(!u.pathname.startsWith(BASE))return;
+  if(u.origin==self.location.origin){if(!u.pathname.startsWith(BASE)||/\/wersja\.json$/.test(u.pathname))return;
     if(/\/(teren|lib)\//.test(u.pathname)){e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>put(r,res))));return}
     e.respondWith(netFirst(r));return}
   if(/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>put(r,res))));return}

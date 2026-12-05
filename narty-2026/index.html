@@ -134,6 +134,8 @@ input[type=search]{font:16px Barlow,sans-serif;width:100%;padding:9px 12px;borde
 .navbar #nvM .g{color:#0b8043}
 .navbar #nvV{padding:7px 7px;font-size:16px;line-height:1}
 .navbar button{background:#e0f2f1;color:#00695c;border:0;border-radius:8px;font:700 14px Barlow,sans-serif;padding:8px 11px;cursor:pointer}
+.upd{position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:60;pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);background:#1d2733;color:#fff;border-radius:14px;padding:9px 10px 9px 14px;box-shadow:0 4px 16px #0007;font:600 15px/1.25 Barlow,sans-serif}
+.upd[hidden]{display:none}.upd button{border:0;border-radius:9px;background:#00acc1;color:#fff;font:700 15px Barlow,sans-serif;padding:8px 12px;cursor:pointer;white-space:nowrap}.upd #updX{background:#ffffff22}
 .navbar.off{background:#e65100}.navbar.off .nvNext{background:#bf360c}
 .navbar.done{background:#2e7d32}.navbar.done button{color:#2e7d32}.navbar.done .nvNext{display:none}
 body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--nvh,64px) + 12px)}
@@ -191,7 +193,7 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
   <div class="top">
     <div class="brand"><h1>Madonna di Campiglio 3D</h1><p>Campiglio · Pinzolo · Folgarida · Marilleva</p></div>
     <div class="recbar" id="recbar" hidden><span>● REC</span><span id="rbT">0:00</span><span id="rbV">0 km/h</span><button id="rbStop">Stop</button></div>
-    <div class="navbar" id="navbar" hidden><div class="nvMain"><div class="ni" id="nvI">➜</div><div class="nvTx"><div class="nvD" id="nvD"></div><b id="nvT"></b></div></div><div class="nvNext" id="nvN" hidden></div><div class="nvFoot"><small id="nvM"></small><button id="nvV" aria-label="Głos prowadzenia">🔊</button><button id="nvX" aria-label="Zakończ prowadzenie">Stop</button></div></div>
+    <div class="upd" id="updBox" hidden></div><div class="navbar" id="navbar" hidden><div class="nvMain"><div class="ni" id="nvI">➜</div><div class="nvTx"><div class="nvD" id="nvD"></div><b id="nvT"></b></div></div><div class="nvNext" id="nvN" hidden></div><div class="nvFoot"><small id="nvM"></small><button id="nvV" aria-label="Głos prowadzenia">🔊</button><button id="nvX" aria-label="Zakończ prowadzenie">Stop</button></div></div>
   </div>
   <button class="hotelbtn" id="bHotel" hidden></button>
   <button class="wx" id="bWx" hidden></button>
@@ -866,7 +868,7 @@ function rOpcje(){
   <h3>Szybkie widoki</h3><div class="row">${D.sectors.map(s=>`<button class="chip" data-v="${s.k}">${esc(s.n)}</button>`).join('')}<button class="chip" data-v="all">Cały ośrodek</button>${T.hotel?'<button class="chip" id="oH">Nasz hotel</button>':''}</div>
   <h3>Mapa bez internetu</h3><div id="offBox">${offHtml()}</div>
   <h3>Jakość grafiki</h3><div class="row"><button class="chip" data-pr="1" aria-pressed="${PR==1}">Oszczędna (bateria)</button><button class="chip" data-pr="2" aria-pressed="${PR!=1}">Wysoka</button></div>
-  <p class="note">Zdjęcia lotnicze: Ortofoto 2015 © Provincia Autonoma di Trento (dane otwarte). Zdjęcie zrobiono latem; wersję zimową przerobiłem komputerowo (śnieg na łąkach i trasach, oszronione lasy), więc nie pokazuje prawdziwej grubości śniegu. Przebieg tras, wyciągów i lokali pochodzi z OpenStreetMap (stan na ${esc(D.date)}), a ukształtowanie terenu z modelu SRTM (dokładność ok. ±20–30 m). Według ośrodka tras jest ok. 150 km, a w danych OpenStreetMap jest ich mniej. Mapa nie pokazuje, które trasy są dziś otwarte. Gondolki jeżdżą dla ozdoby, a ich liczba i prędkość są umowne.</p>`;
+  <p class="note">Zdjęcia lotnicze: Ortofoto 2015 © Provincia Autonoma di Trento (dane otwarte). Zdjęcie zrobiono latem; wersję zimową przerobiłem komputerowo (śnieg na łąkach i trasach, oszronione lasy), więc nie pokazuje prawdziwej grubości śniegu. Przebieg tras, wyciągów i lokali pochodzi z OpenStreetMap (stan na ${esc(D.date)}), a ukształtowanie terenu z modelu SRTM (dokładność ok. ±20–30 m). Według ośrodka tras jest ok. 150 km, a w danych OpenStreetMap jest ich mniej. Mapa nie pokazuje, które trasy są dziś otwarte. Gondolki jeżdżą dla ozdoby, a ich liczba i prędkość są umowne.</p><p class="note">Wersja mapy: ${APPV.startsWith('__')?'robocza':esc(APPV)} · <button class="chip" id="oUpd">Sprawdź, czy jest nowsza</button></p>`;
   pbody.querySelectorAll('[data-ve]').forEach(b=>b.onclick=()=>{VE=+b.dataset.ve;store.set('cp-ve',VE);shapeTerrain();buildOverlays();buildTowns();if(shown){const t=tracks.find(x=>x.id==shown)||demo;t&&drawTrack(t.pts)}const s=selItem;if(s){s.r?selRun(s.r,false,true):s.c?selCam(s.c,false):s.fav?selFav(s.fav,false):s.plan?selPlan(false):s.l?selLift(s.l,false):s.a?selAtr(s.a,false):s.h?selHotel(false):s.pr!=null?selRoute(s.pr,false):s.nav?selNav(false):s.pin?pinAt(null,null,s.pin):selPoi(s.p,false)}if(nav)navDraw();controls.target.y=Y(controls.target.x,controls.target.z);rOpcje();dirty=true});
   $('oL').onclick=()=>{showLifts=!showLifts;liftsG.visible=showLifts;[pylonMesh,stMesh,roofMesh,gonMesh,chairMesh].forEach(m=>m.visible=showLifts);rOpcje();dirty=true};
   pbody.querySelectorAll('[data-sz]').forEach(b=>b.onclick=async()=>{await setSeason(b.dataset.sz);rOpcje()});
@@ -1317,6 +1319,15 @@ async function offDownload(grp){if(OFF.busy)return;OFF.busy=true;OFF.err='';offR
     await Promise.all([worker(),worker(),worker(),worker()]);if(bad)OFF.err=`Nie udało się pobrać ${bad} plików. Sprawdź internet i naciśnij „Pobierz” jeszcze raz.`}
   catch(e){OFF.err=/quota/i.test(String(e&&e.name||e))?'Brakuje miejsca w telefonie na całą mapę.':'Pobieranie przerwane. Spróbuj ponownie przez Wi-Fi.'}
   OFF.busy=false;await offCount();offRefresh()}
+// ---------- nowa wersja mapy: telefon sam sprawdza i proponuje odświeżenie ----------
+const APPV='05.12.2026 15:27';let updAt=0;
+async function checkVer(manual){if(APPV.startsWith('__')||!navigator.onLine)return manual&&updMsg(navigator.onLine?'To wersja robocza.':'Brak internetu, nie mogę sprawdzić.');updAt=Date.now();
+  try{const r=await fetch('wersja.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!=APPV)updShow(j.v);else if(manual)updMsg('Masz najnowszą wersję ('+APPV+').')}catch(e){if(manual)updMsg('Nie udało się sprawdzić. Spróbuj za chwilę.')}}
+function updMsg(t){const b=$('updBox');b.innerHTML=`<span>${esc(t)}</span><button id="updX">OK</button>`;b.hidden=false;$('updX').onclick=()=>b.hidden=true}
+function updShow(v){const b=$('updBox');b.innerHTML=`<span><b>Jest nowa wersja mapy</b>${nav&&!nav.done?' (prowadzenie się zatrzyma)':''}</span><button id="updGo">Odśwież</button><button id="updX" aria-label="Później">×</button>`;b.hidden=false;
+  $('updGo').onclick=async()=>{b.innerHTML='<span>Pobieram nową wersję…</span>';try{const g=await navigator.serviceWorker.getRegistration();if(g)await g.update()}catch(e){}location.reload()};$('updX').onclick=()=>b.hidden=true}
+setTimeout(checkVer,5000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&Date.now()-updAt>60000)checkVer()});
+document.addEventListener('click',e=>{if(e.target&&e.target.id=='oUpd')checkVer(true)});
 (async()=>{try{if(!('serviceWorker' in navigator)||!window.caches||!window.isSecureContext||location.protocol!='https:'&&location.hostname!='localhost')return;
   const r=await fetch('pliki.json',{cache:'no-store'});if(!r.ok)return;OFF.man=await r.json();OFF.ok=true;navigator.serviceWorker.register('sw.js').catch(()=>{});await offCount();offRefresh()}catch(e){}})();
 if(!isPhone())setTab('trasy');
