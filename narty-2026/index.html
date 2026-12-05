@@ -24,10 +24,10 @@
 html,body{margin:0;height:100%;overflow:hidden}
 [hidden]{display:none!important}
 body{background:#cfdeea;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
-#app{position:fixed;inset:0}
-#view{position:absolute;inset:0;background:linear-gradient(#8fb6dc 0%,#c7dbec 45%,#e4edf4 70%);touch-action:none}
+#app{position:fixed;top:0;right:0;bottom:0;left:0}
+#view{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(#8fb6dc 0%,#c7dbec 45%,#e4edf4 70%);touch-action:none}
 #view canvas{display:block;width:100%;height:100%}
-#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden}
 .lb{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
 .lb>span{display:block;transform:translate(-50%,-100%)}
 .t{font-weight:600;font-size:13px;color:#0f1c2e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
@@ -163,7 +163,7 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
 .links a{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#fff;background:#1a73e8;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:14px}
 .links a.sec2{background:var(--ui2);color:var(--ink);border:1px solid var(--line)}
 .prof{width:100%;height:70px;display:block;margin-top:10px}
-#load{position:absolute;inset:0;display:grid;place-items:center;background:#cfdeea;color:#0f1c2e;font-weight:600;text-align:center;padding:20px}
+#load{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;background:#cfdeea;color:#0f1c2e;font-weight:600;text-align:center;padding:20px}
 #load .bar{width:220px;height:6px;border-radius:3px;background:#fff;margin:10px auto 0;overflow:hidden}
 #load .bar i{display:block;height:100%;width:0;background:#0f1c2e}
 /* laptop */
@@ -174,12 +174,12 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
 }
 /* telefon */
 @media(max-width:819px){
- .panel{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:52svh;padding-bottom:env(safe-area-inset-bottom,0px)}
+ .panel{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:52vh;max-height:52svh;padding-bottom:env(safe-area-inset-bottom,0px)}
  .panel.closed .body{display:none}
  .panel:not(.closed) .grab{display:flex}
  .panel:not(.closed){height:52svh}
  #card{left:8px;right:8px;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-height:46svh}
- .panel:not(.closed)~#card{bottom:calc(52svh + 8px);max-height:34svh}
+ .panel:not(.closed)~#card{bottom:calc(52vh + 8px);bottom:calc(52svh + 8px);max-height:34svh}
  .brand h1{font-size:19px}.brand p{display:none}
  body.recording .brand{display:none}
  .tools button{width:42px;height:42px}
@@ -227,6 +227,25 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
   <div id="load"><div><div id="loadT">Wczytuję góry…</div><div class="bar"><i id="loadB"></i></div></div></div>
 </div>
 
+<script>
+// Bezpiecznik (stary zapis JS, działa w każdej przeglądarce): zamiast pustego ekranu komunikat po polsku
+if(!Array.prototype.flatMap){Array.prototype.flat=function(d){return this.reduce(function(a,x){return a.concat(Array.isArray(x)&&d!==0?x.flat(d===undefined?0:d-1):x)},[])};Array.prototype.flatMap=function(f,t){return this.map(f,t).reduce(function(a,x){return a.concat(x)},[])}}
+(function(){var shown=false;
+function show(msg){if(shown)return;shown=true;var l=document.getElementById('load');if(!l)return;l.hidden=false;l.style.display='grid';
+  var ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua);
+  l.innerHTML='<div style="max-width:340px;padding:20px;text-align:left;font:16px/1.4 system-ui,sans-serif;color:#1d2733">'+
+  '<b style="font-size:19px">Mapa nie uruchomiła się na tym telefonie</b><br><br>Spróbuj po kolei:<br>'+
+  '1. Otwórz link w '+(ios?'<b>Safari</b>':'<b>Chrome</b>')+' (nie w Messengerze/WhatsAppie: „…” → „Otwórz w przeglądarce”).<br>'+
+  '2. Zaktualizuj system telefonu i przeglądarkę.<br>3. Zamknij inne karty i aplikacje, potem otwórz mapę jeszcze raz.<br><br>'+
+  '<small style="color:#566577">Dla autora mapy (zrób zrzut ekranu):<br>'+String(msg).replace(/[<>&]/g,'')+'<br>'+ua.replace(/[<>&]/g,'')+'</small></div>'}
+window.__mapFail=show;
+window.addEventListener('error',function(e){var t=e&&e.target;
+  if(t&&t!==window&&t.tagName){if(t.tagName==='SCRIPT'&&t.src&&/three|lib\//.test(t.src))show('Nie pobrał się plik: '+t.src.split('/').pop()+' (internet?)');return}   // czcionki, zdjęcia itp. pomijam
+  var l=document.getElementById('load');if(l&&!l.hidden&&e.message)show('Błąd: '+e.message+(e.lineno?' (linia '+e.lineno+')':''))},true);
+try{var c=document.createElement('canvas');if(!(c.getContext('webgl')||c.getContext('experimental-webgl')))setTimeout(function(){show('Ta przeglądarka nie ma grafiki 3D (WebGL).')},0)}catch(x){}
+setTimeout(function(){var l=document.getElementById('load'),t=document.getElementById('loadT');if(l&&!l.hidden&&!shown&&t)t.innerHTML='Wczytuję góry… to trwa dłużej niż zwykle.<br><small>Słaby internet? Poczekaj chwilę. Jeśli nic się nie zmienia, zamknij i otwórz link ponownie.</small>'},40000);
+})();
+</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="lib/LineSegmentsGeometry.js"></script>
@@ -237,7 +256,7 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
 <script>
 {
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('pl-PL');
 const km=m=>(m/1000).toLocaleString('pl-PL',{maximumFractionDigits:1,minimumFractionDigits:1});
 const DIFF={g:{n:'Zielona',d:'dla początkujących',h:'#1e9e4a'},b:{n:'Niebieska',d:'łatwa',h:'#1565d8'},r:{n:'Czerwona',d:'średnia',h:'#d7262e'},k:{n:'Czarna',d:'trudna',h:'#111418'},f:{n:'Freeride',d:'poza trasą',h:'#7a4bd1'}};
@@ -507,11 +526,11 @@ function placeLabels(){
 
 // ---------- kamera ----------
 function resize(){W=view.clientWidth;H=view.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();lineMats.forEach(m=>m.resolution.set(W*PR,H*PR));dirty=true}
-new ResizeObserver(resize).observe(view);resize();
+if(window.ResizeObserver)new ResizeObserver(resize).observe(view);else{addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300))}resize();
 const sph=new THREE.Spherical();let fly=null;
 function flyTo(tx,tz,dist,phi,theta,ms=900){
   const off=camera.position.clone().sub(controls.target);sph.setFromVector3(off);
-  fly={t0:performance.now(),ms,from:{x:controls.target.x,z:controls.target.z,r:sph.radius,phi:sph.phi,th:sph.theta},to:{x:tx,z:tz,r:dist??sph.radius,phi:phi??sph.phi,th:theta??sph.theta}};
+  fly={t0:performance.now(),ms,from:{x:controls.target.x,z:controls.target.z,r:sph.radius,phi:sph.phi,th:sph.theta},to:{x:tx,z:tz,r:dist!=null?dist:sph.radius,phi:phi!=null?phi:sph.phi,th:theta!=null?theta:sph.theta}};
   let d=fly.to.th-fly.from.th;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;fly.to.th=fly.from.th+d;
 }
 function stepFly(now){if(!fly)return;let t=Math.min(1,(now-fly.t0)/fly.ms);const e=t<.5?2*t*t:1-(-2*t+2)**2/2;const f=fly.from,g=fly.to,m=(a,b)=>a+(b-a)*e;
@@ -724,7 +743,7 @@ function rPogoda(){
   <div class="snow">${WX.p.map(p=>{const cm=Math.round((p.cur.snow_depth||0)*100),mx=Math.max(...WX.p.map(q=>(q.cur.snow_depth||0)*100),1);return`<div><b>${cm} cm</b><i style="height:${Math.max(4,cm/mx*70)}px"></i>${esc(p.n)}<br>${fmt(p.e)} m</div>`}).join('')}</div>
   <div class="note">Grubość śniegu to szacunek modelu pogodowego (Open-Meteo), a nie pomiar ośrodka. Na trasach jest zwykle więcej dzięki naśnieżaniu. Aktualny raport śniegowy i otwarte trasy podaje strona ośrodka: <a href="https://www.campigliodolomiti.it/" target="_blank" rel="noopener">campigliodolomiti.it</a>.</div>
   <h3>Prognoza na 7 dni (miasteczko 1520 m)</h3>
-  ${m.day.time.map((d,i)=>`<div class="wxday"><span>${dn(d)}</span><span class="e">${wxc(m.day.weather_code[i])[0]}</span><span>${wxc(m.day.weather_code[i])[1]}<br><small>${m.day.snowfall_sum[i]>0?'❄ '+m.day.snowfall_sum[i].toLocaleString('pl-PL',{maximumFractionDigits:1})+' cm śniegu · ':''}opady ${m.day.precipitation_probability_max[i]??'–'}% · słońce ${Math.round((m.day.sunshine_duration[i]||0)/3600)} h</small></span><b>${Math.round(m.day.temperature_2m_min[i])}° / ${Math.round(m.day.temperature_2m_max[i])}°</b></div>`).join('')}
+  ${m.day.time.map((d,i)=>`<div class="wxday"><span>${dn(d)}</span><span class="e">${wxc(m.day.weather_code[i])[0]}</span><span>${wxc(m.day.weather_code[i])[1]}<br><small>${m.day.snowfall_sum[i]>0?'❄ '+m.day.snowfall_sum[i].toLocaleString('pl-PL',{maximumFractionDigits:1})+' cm śniegu · ':''}opady ${m.day.precipitation_probability_max[i]!=null?m.day.precipitation_probability_max[i]:'–'}% · słońce ${Math.round((m.day.sunshine_duration[i]||0)/3600)} h</small></span><b>${Math.round(m.day.temperature_2m_min[i])}° / ${Math.round(m.day.temperature_2m_max[i])}°</b></div>`).join('')}
   ${up.length?`<h3>Na górze: ${esc(up[up.length-1].n)} (${fmt(up[up.length-1].e)} m)</h3>${up[up.length-1].day.time.slice(0,4).map((d,i)=>{const u=up[up.length-1].day;return`<div class="wxday"><span>${dn(d)}</span><span class="e">${wxc(u.weather_code[i])[0]}</span><span>wiatr do ${Math.round(u.wind_speed_10m_max[i])} km/h<br><small>${u.snowfall_sum[i]>0?'❄ '+u.snowfall_sum[i].toLocaleString('pl-PL',{maximumFractionDigits:1})+' cm śniegu':'bez opadów śniegu'}</small></span><b>${Math.round(u.temperature_2m_min[i])}° / ${Math.round(u.temperature_2m_max[i])}°</b></div>`}).join('')}`:''}
   <p class="note">Dane: Open-Meteo.com, pobrane ${hr.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})} ${hr.toLocaleDateString('pl-PL')}. ${wxErr?'Nie udało się odświeżyć, pokazuję ostatnie zapisane dane.':''}</p><button class="btn" id="wxR">Odśwież</button>${camListHtml()}`;camWire();
   $('wxR').onclick=()=>{loadWx(true);rPogoda()};
@@ -803,14 +822,14 @@ const hms=s=>{s=Math.round(s);const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return h?`
 function drawTrack(pts){while(trkG.children.length){const c=trkG.children.pop();c.geometry.dispose()}
   const xz=pts.filter(p=>inMap(p[0],p[1])).map(p=>ll2xz(p[0],p[1]));if(xz.length<2){dirty=true;return}
   trkG.add(fat(drape(xz,14*VE,25),mats.trkCas,6),fat(drape(xz,16*VE,25),mats.trk,7));dirty=true}
-let wake=null;async function wakeOn(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}}
+let wake=null;async function wakeOn(){try{wake=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(e){wake=null}}
 function recStart(){rec={id:Date.now(),pts:[],paused:false};store.set('cp-rec',rec);shown=null;gpsStart();wakeOn();$('recbar').hidden=false;document.body.classList.add('recording');refreshSlad()}
 function recStop(){if(!rec)return;if(rec.pts.length>1){tracks.unshift({id:rec.id,name:new Date(rec.id).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'}),pts:rec.pts});store.set('cp-tracks',tracks)}
   shown=rec.pts.length>1?tracks[0].id:null;rec=null;try{localStorage.removeItem('cp-rec')}catch(e){}try{wake&&wake.release()}catch(e){}$('recbar').hidden=true;document.body.classList.remove('recording');refreshSlad()}
 $('rbStop').onclick=recStop;
 {const old=store.get('cp-rec',null);if(old&&old.pts&&old.pts.length>1){tracks.unshift({id:old.id,name:new Date(old.id).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})+' (przerwane)',pts:old.pts});store.set('cp-tracks',tracks);try{localStorage.removeItem('cp-rec')}catch(e){}}}
 function gpx(t){return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Campiglio 3D" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(t.name)}</name><trkseg>\n`+t.pts.map(p=>{const [x,z]=ll2xz(p[0],p[1]);return`<trkpt lat="${p[0]}" lon="${p[1]}">${inMap(p[0],p[1])?`<ele>${Math.round(hAt(x,z))}</ele>`:''}<time>${new Date(p[2]*1000).toISOString()}</time></trkpt>`}).join('\n')+'\n</trkseg></trk></gpx>\n'}
-let dl=null;window.claude?.use?.('downloads').then(x=>{dl=x}).catch(()=>{});
+let dl=null;try{const cu=window.claude&&window.claude.use;if(cu)Promise.resolve(window.claude.use('downloads')).then(x=>{dl=x}).catch(()=>{})}catch(e){};
 async function saveGpx(t,btn){const data=gpx(t),base='campiglio-'+new Date(t.id).toISOString().slice(0,10);
   if(dl){try{await dl.save({filename:base+'.gpx.txt',data});btn.textContent='Zapisano'}catch(e){btn.textContent=e&&e.code=='declined'?'Anulowano':'Nie udało się'}return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/gpx+xml'}));a.download=base+'.gpx';document.body.appendChild(a);a.click();a.remove();btn.textContent='Zapisano'}catch(e){btn.textContent='Nie udało się'}}
@@ -1237,6 +1256,7 @@ function olcDecode(pre,suf){pre=pre.toUpperCase();suf=(suf||'').toUpperCase();if
   la+=rla/2;lo+=rlo/2;
   if(pad){const R=OLR[pad/2-1];if(la-ref[0]>R/2)la-=R;else if(ref[0]-la>R/2)la+=R;if(lo-ref[1]>R/2)lo-=R;else if(ref[1]-lo>R/2)lo+=R}
   return[la,lo]}
+const allM=(t,re)=>{const o=[];let m;re.lastIndex=0;while((m=re.exec(t))){o.push(m);if(!m[0])re.lastIndex++}return o};
 function parseLL(t){t=decodeURIComponent((t||'').replace(/%(?![0-9a-f]{2})/gi,'%25'));const fix=v=>{if(!v)return null;let [a,b]=v;
     // ktoś wkleił odwrotnie (długość, szerokość)
     if(Math.abs(a)>90||(a>10.4&&a<11.2&&b>46&&b<46.5)){const c=a;a=b;b=c}return isFinite(a)&&isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null};
@@ -1245,10 +1265,10 @@ function parseLL(t){t=decodeURIComponent((t||'').replace(/%(?![0-9a-f]{2})/gi,'%
   m=t.match(/mlat=(-?\d+\.\d+).*mlon=(-?\d+\.\d+)/);if(m)return fix([+m[1],+m[2]]);
   const sg=x=>/[SW]/i.test(x)?-1:1;
   // stopnie, minuty, sekundy: 46°13'47.1"N 10°49'36.4"E
-  let d=[...t.matchAll(/(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:"|″|''|”)?\s*([NSEW])/gi)];
+  let d=allM(t,/(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:"|″|''|”)?\s*([NSEW])/gi);
   if(d.length>=2){const v=x=>(+x[1]+ +x[2]/60+ +x[3].replace(',','.')/3600)*sg(x[4]),a=d.find(x=>/[NS]/i.test(x[4])),b=d.find(x=>/[EW]/i.test(x[4]));if(a&&b)return fix([v(a),v(b)])}
   // stopnie i minuty: 46°13.785'N 10°49.606'E
-  d=[...t.matchAll(/(\d{1,3})\s*[°º]\s*(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*([NSEW])/gi)];
+  d=allM(t,/(\d{1,3})\s*[°º]\s*(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*([NSEW])/gi);
   if(d.length>=2){const v=x=>(+x[1]+ +x[2].replace(',','.')/60)*sg(x[3]),a=d.find(x=>/[NS]/i.test(x[3])),b=d.find(x=>/[EW]/i.test(x[3]));if(a&&b)return fix([v(a),v(b)])}
   // stopnie dziesiętne z literami: 46.2297° N, 10.8268° E  albo  N 46.2297 E 10.8268
   m=t.match(/(\d{1,3}\.\d+)\s*[°º]?\s*([NS])[\s,;]*(\d{1,3}\.\d+)\s*[°º]?\s*([EW])/i);if(m)return fix([+m[1]*sg(m[2]),+m[3]*sg(m[4])]);
@@ -1332,7 +1352,7 @@ async function offDownload(grp){if(OFF.busy)return;OFF.busy=true;OFF.err='';offR
   catch(e){OFF.err=/quota/i.test(String(e&&e.name||e))?'Brakuje miejsca w telefonie na całą mapę.':'Pobieranie przerwane. Spróbuj ponownie przez Wi-Fi.'}
   OFF.busy=false;await offCount();offRefresh()}
 // ---------- nowa wersja mapy: telefon sam sprawdza i proponuje odświeżenie ----------
-const APPV='05.12.2026 19:59';let updAt=0;
+const APPV='05.12.2026 20:29';let updAt=0;
 async function checkVer(manual){if(APPV.startsWith('__')||!navigator.onLine)return manual&&updMsg(navigator.onLine?'To wersja robocza.':'Brak internetu, nie mogę sprawdzić.');updAt=Date.now();
   try{const r=await fetch('wersja.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!=APPV)updShow(j.v);else if(manual)updMsg('Masz najnowszą wersję ('+APPV+').')}catch(e){if(manual)updMsg('Nie udało się sprawdzić. Spróbuj za chwilę.')}}
 function updMsg(t){const b=$('updBox');b.innerHTML=`<span>${esc(t)}</span><button id="updX">OK</button>`;b.hidden=false;$('updX').onclick=()=>b.hidden=true}
