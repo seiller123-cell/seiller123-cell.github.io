@@ -903,33 +903,37 @@ function buildNav(){
     for(const [v,d] of near(X[u],Z[u],35,v=>isRun(v)&&RI[v]!=RI[u]&&EL[v]<=EL[u]+3))E(u,v,d,'W');             // z trasy na trasę (w dół)
     for(const [v,d] of near(X[u],Z[u],40,isRd)){E(u,v,d,'X');E(v,u,d,'X')}                                    // trasa ↔ ulica
   }
+  // ile metrów pod górę ma każdy odcinek (szczyty i dołki terenu po drodze też liczę, co 15 m)
+  for(let u=0;u<adj.length;u++)for(const e of adj[u]){const v=e[0];if(e[2]=='L'||e[2]=='Ld'){e[5]=0;continue}
+    let up=0;const n=Math.max(1,Math.ceil(e[1]/15));let h0=EL[u],lo=h0;for(let j=1;j<=n;j++){const h=j==n?EL[v]:hAt(X[u]+(X[v]-X[u])*j/n,Z[u]+(Z[v]-Z[u])*j/n);if(h<lo)lo=h;if(h-lo>3){up+=h-lo;lo=h}}e[5]=up}
   return {X,Z,K,adj,EL,near,nRun,nSt,RI}}
-function ecost(e,mode,mx){const [v,L,t,i,d]=e;
-  if(t=='R')return mode=='pieszo'||RANK.indexOf(d)>mx?null:L/NSPD[d];
+const UPN=90,UPP=8;   // kara za każdy metr pod górę bez wyciągu: na nartach (prawie zakaz) i pieszo
+function ecost(e,mode,mx,real){const [v,L,t,i,d]=e,up=(e[5]||0)*(mode=='pieszo'||real?UPP:UPN);   // real: prawdziwy czas (do wyświetlenia), bez kary
+  if(t=='R')return mode=='pieszo'||RANK.indexOf(d)>mx?null:L/NSPD[d]+up;
   if(t=='L'||t=='Ld'){const l=D.lifts[i];if(mode=='pieszo'&&l.t!='gondola')return null;
     return L/(LSPD[l.t]||4.5)+150+(t=='Ld'&&mode=='narty'&&!/^Pinzolo Campiglio express/i.test(l.n)?400:0)}
-  if(t=='S')return L/(mode=='pieszo'?1.25:1.05);
-  if(t=='P')return L/(mode=='pieszo'?1.0:.8);
-  return L/1.0+4}
+  if(t=='S')return L/(mode=='pieszo'?1.25:1.05)+up;
+  if(t=='P')return L/(mode=='pieszo'?1.0:.8)+up;
+  return L/1.0+4+up}
 function heap(){const a=[];return{push(c,u){a.push([c,u]);let i=a.length-1;while(i>0){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}},
   pop(){const t=a[0],l=a.pop();if(a.length){a[0]=l;let i=0;for(;;){let m=i;const x=2*i+1,y=x+1;if(x<a.length&&a[x][0]<a[m][0])m=x;if(y<a.length&&a[y][0]<a[m][0])m=y;if(m==i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return t},get n(){return a.length}}}
 // punkty sieci, do których można dojść z miejsca (x,z); pod górę idzie się wolno
 function ends(G2,x,z,start,mode){const h=hAt(x,z),ok=v=>mode!='pieszo'||v>=G2.nRun;
   let c=G2.near(x,z,250,ok);if(!c.length)c=G2.near(x,z,1500,ok).sort((a,b)=>a[1]-b[1]).slice(0,8);if(!c.length)c=G2.near(x,z,5000,ok).sort((a,b)=>a[1]-b[1]).slice(0,4);
-  return c.map(([v,d])=>{const up=start?G2.EL[v]-h:h-G2.EL[v];return[v,d/1.0+Math.max(0,up)*6+4,d]})}
+  return c.map(([v,d])=>{const up=Math.max(0,start?G2.EL[v]-h:h-G2.EL[v]);return[v,d/1.0+up*(mode=='pieszo'?UPP:UPN)+4,d,d/1.0+up*UPP+4]})}
 function navRoute(s,g){if(!NG)NG=buildNav();const G2=NG,mode=navMode,mx=RANK.indexOf(navMax);
   const src=ends(G2,s.x,s.z,true,mode),dl=g.dst||ends(G2,g.x,g.z,false,mode),dst=new Map(dl.map(a=>[a[0],a]));if(!src.length||!dst.size)return null;
   const N=G2.X.length,best=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),pe=new Array(N),H=heap();const s0=new Map();
-  for(const [u,c,d] of src)if(c<best[u]){best[u]=c;s0.set(u,[c,d]);H.push(c,u)}
+  for(const [u,c,d,rt] of src)if(c<best[u]){best[u]=c;s0.set(u,[c,d,rt]);H.push(c,u)}
   let bT=Infinity,bU=-1;
   while(H.n){const [c,u]=H.pop();if(c>best[u])continue;if(c>=bT)break;const q=dst.get(u);if(q&&c+q[1]<bT){bT=c+q[1];bU=u}
     for(const e of G2.adj[u]){const k=ecost(e,mode,mx);if(k==null)continue;const nc=c+k,v=e[0];if(nc<best[v]){best[v]=nc;prev[v]=u;pe[v]=e;H.push(nc,v)}}}
   if(bU<0)return null;
   const es=[];let u=bU;while(prev[u]>=0&&!(s0.has(u)&&best[u]==s0.get(u)[0])){es.push(pe[u]);u=prev[u]}es.reverse();const u0=u;
   // linia i kroki
-  const line=[[s.x,s.z],[G2.X[u0],G2.Z[u0]]],tm=[0,s0.get(u0)[0]],raw=[{t:'W',L:s0.get(u0)[1],T:s0.get(u0)[0],a:0,b:1}];
-  for(const e of es){const [v,L,t,i]=e;line.push([G2.X[v],G2.Z[v]]);const k=ecost(e,mode,mx);tm.push(tm[tm.length-1]+k);raw.push({t:t=='X'?'W':t,i:t=='X'||t=='W'?null:i,L,T:k,a:line.length-2,b:line.length-1})}
-  const q=dst.get(bU);line.push(g.dst?[G2.X[bU],G2.Z[bU]]:[g.x,g.z]);tm.push(tm[tm.length-1]+q[1]);raw.push({t:'W',L:q[2],T:q[1],a:line.length-2,b:line.length-1});
+  const line=[[s.x,s.z],[G2.X[u0],G2.Z[u0]]],t0=s0.get(u0)[2],tm=[0,t0],raw=[{t:'W',L:s0.get(u0)[1],T:t0,a:0,b:1}];
+  for(const e of es){const [v,L,t,i]=e;line.push([G2.X[v],G2.Z[v]]);const k=ecost(e,mode,mx,1);tm.push(tm[tm.length-1]+k);raw.push({t:t=='X'?'W':t,i:t=='X'||t=='W'?null:i,L,T:k,a:line.length-2,b:line.length-1})}
+  const q=dst.get(bU);line.push(g.dst?[G2.X[bU],G2.Z[bU]]:[g.x,g.z]);const qt=q[3]!=null?q[3]:q[1];tm.push(tm[tm.length-1]+qt);raw.push({t:'W',L:q[2],T:qt,a:line.length-2,b:line.length-1});
   const key=x=>x.t=='S'?'S'+(T.roads[x.i].n||'#'+x.i):x.t=='P'?'P'+(T.paths[x.i].n||'#'+x.i):x.t=='W'?'W':x.t+x.i;
   let st=[];for(const x of raw){const l=st[st.length-1];if(l&&key(l)==key(x)){l.L+=x.L;l.T+=x.T;l.b=x.b}else st.push(Object.assign({},x))}
   // drobne odcinki doklejam do sąsiada
@@ -1004,12 +1008,20 @@ function navBar(){const b=$('navbar');document.body.classList.toggle('navigating
   $('nvM').textContent=(nav.off?'Zboczyłeś z drogi… ':'')+`${kmTxt(left)} · ${minTxt(tl)} · ok. ${eta}`+(nx?` · potem: ${nx.n}`:'')}
 $('navbar').onclick=e=>{if(e.target.id=='nvX'||e.target.id=='nvV')return;if(nav)selNav(true)};
 $('nvX').onclick=e=>{e.stopPropagation();navStop()};
+// ile metrów trzeba podejść pod górę bez wyciągu (drobne nierówności terenu do 5 m pomijam)
+function routeUp(r){if(r._up!=null)return r._up;let up=0,big=0;for(const x of r.st){if(x.t=='L'||x.t=='Ld')continue;let lo=Infinity,su=0;
+    for(let k=x.a;k<x.b&&k<r.line.length-1;k++){const a=r.line[k],c=r.line[k+1],n=Math.max(1,Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])/15));
+      for(let j=0;j<=n;j++){const h=hAt(a[0]+(c[0]-a[0])*j/n,a[1]+(c[1]-a[1])*j/n);if(h<lo)lo=h;if(h-lo>5){su+=h-lo;lo=h}}}
+    up+=su;if(su>big)big=su}
+  return r._up=Math.round(up)}
 function selNav(fly=true){if(!nav)return;clearSel();selItem={nav:1};const r=nav.r;
   const MD={narty:'na nartach',pieszo:'pieszo'};
   let h=`<button class="x" aria-label="Zamknij">×</button><h2>${nav.pl?'Mój plan dnia':'Do: '+esc(nav.tg.n||'wybrany punkt')}</h2><span class="tag" style="background:#00838f">Prowadzenie ${MD[nav.pl?'narty':navMode]}</span>`;
   if(nav.from=='hotel')h+=`<div class="warn" style="margin-top:0">Nie widzę Twojej pozycji, więc liczę drogę od hotelu. Gdy GPS złapie sygnał na miejscu, przeliczę ją od Ciebie.</div>`;
   if(nav.busy)h+=`<p class="note">Liczę drogę…</p>`;else if(!r)h+=`<div class="warn">${esc(navMsg||'Brak drogi.')}</div>`;
-  else{const k0=navCur(r,nav.s);h+=`<div class="grid"><div><b>${kmTxt(r.L)}</b><span>cała droga</span></div><div><b>${minTxt(r.T)}</b><span>szacowany czas</span></div><div><b>${r.st.filter(x=>x.t=='L'||x.t=='Ld').length}</b><span>wyciągów</span></div></div>
+  else{const k0=navCur(r,nav.s),up=routeUp(r);if(up>=150)h+=`<div class="warn" style="margin-top:0">⚠ Tu nie da się dojechać bez podchodzenia: po drodze jest ok. <b>${fmt(up)} m pod górę</b> pieszo, bez wyciągu. Cel leży poza trasami zjazdowymi. Wybrałem drogę z najmniejszym podejściem.</div>`;
+    else if(up>=60)h+=`<div class="warn" style="margin-top:0">⚠ Po drodze trzeba podejść ok. <b>${fmt(up)} m pod górę</b> bez wyciągu. Krócej się nie da.</div>`;
+    h+=`<div class="grid"><div><b>${kmTxt(r.L)}</b><span>cała droga</span></div><div><b>${minTxt(r.T)}</b><span>szacowany czas</span></div><div><b>${r.st.filter(x=>x.t=='L'||x.t=='Ld').length}</b><span>wyciągów</span></div></div>
     <ol class="steps">${r.st.map((x,k)=>{const s=navStep(r,k);return`<li style="${k<k0?'opacity:.45':k==k0?'font-weight:700':''}${x.pk?';background:#e91e6312':''}"><i class="d" style="background:${s.c}"></i><span>${esc(s.n)}</span><small>${s.m}</small></li>`}).join('')}<li><i class="d" style="background:#00838f"></i><span>🏁 ${esc(nav.tg.n||'Cel')}</span><small></small></li></ol>`}
   h+=`<div class="row" style="margin-top:10px"><button class="btn" id="nvAll">Pokaż całą drogę</button><button class="btn pri" id="nvEnd">Zakończ prowadzenie</button></div>
   <div class="note">Drogę liczę po trasach, wyciągach i ulicach z OpenStreetMap, bez internetu. Czasy są szacunkowe. Nie wiem, które trasy i wyciągi są dziś zamknięte: kieruj się drogowskazami na stoku.</div>`;
