@@ -107,6 +107,12 @@ input[type=search]{font:16px Barlow,sans-serif;width:100%;padding:9px 12px;borde
 .fr b{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fr small{font:600 11px Barlow,sans-serif;color:#566577;flex:none}
 .fr.old{opacity:.8;border-style:dashed}
+.share{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 18px 9px 16px;border-radius:24px;border:2px solid #fff;background:#d32f2f;color:#fff;font:800 16px Barlow,sans-serif;box-shadow:0 3px 12px #0007;cursor:pointer;max-width:calc(100vw - 90px);text-align:left;-webkit-tap-highlight-color:transparent}
+.share small{font:600 12px Barlow,sans-serif;opacity:.92}
+.share.on{background:#2e7d32}.share.on.wait{background:#b26a00}.share.stop{background:#1d2733}
+.share i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:7px;vertical-align:1px}
+@media(prefers-reduced-motion:no-preference){.share.on i{animation:shb 1.4s infinite}}@keyframes shb{50%{opacity:.25}}
+@media(min-width:820px){.share{bottom:28px}}
 .fav b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnum{transform:translate(-50%,-50%)!important;display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#e91e63;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006;font:700 14px Barlow,sans-serif}
 .plan li{display:grid;grid-template-columns:26px minmax(0,1fr) auto 36px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px;list-style:none}
@@ -139,7 +145,7 @@ input[type=search]{font:16px Barlow,sans-serif;width:100%;padding:9px 12px;borde
 .navbar #nvM .g{color:#0b8043}
 .navbar #nvV{padding:7px 7px;font-size:16px;line-height:1}
 .navbar button{background:#e0f2f1;color:#00695c;border:0;border-radius:8px;font:700 14px Barlow,sans-serif;padding:8px 11px;cursor:pointer}
-.upd{position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:60;pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);background:#1d2733;color:#fff;border-radius:14px;padding:9px 10px 9px 14px;box-shadow:0 4px 16px #0007;font:600 15px/1.25 Barlow,sans-serif}
+.upd{position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:60;pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);background:#1d2733;color:#fff;border-radius:14px;padding:9px 10px 9px 14px;box-shadow:0 4px 16px #0007;font:600 15px/1.25 Barlow,sans-serif}
 .upd[hidden]{display:none}.upd button{border:0;border-radius:9px;background:#00acc1;color:#fff;font:700 15px Barlow,sans-serif;padding:8px 12px;cursor:pointer;white-space:nowrap}.upd #updX{background:#ffffff22}
 .navbar.off{background:#e65100}.navbar.off .nvNext{background:#bf360c}
 .navbar.done{background:#2e7d32}.navbar.done button{color:#2e7d32}.navbar.done .nvNext{display:none}
@@ -201,6 +207,7 @@ body.navigating .hotelbtn,body.navigating .wx{top:calc(max(12px,env(safe-area-in
     <div class="upd" id="updBox" hidden></div><div class="navbar" id="navbar" hidden><div class="nvMain"><div class="ni" id="nvI">➜</div><div class="nvTx"><div class="nvD" id="nvD"></div><b id="nvT"></b></div></div><div class="nvNext" id="nvN" hidden></div><div class="nvFoot"><small id="nvM"></small><button id="nvV" aria-label="Głos prowadzenia">🔊</button><button id="nvX" aria-label="Zakończ prowadzenie">Stop</button></div></div>
   </div>
   <button class="hotelbtn" id="bHotel" hidden></button>
+  <button class="share" id="bShare" hidden></button>
   <button class="wx" id="bWx" hidden></button>
   <div class="tools">
     <button id="bIn" aria-label="Przybliż"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
@@ -809,7 +816,7 @@ const geoOK=!!(navigator.geolocation);
 function gpsStart(){if(!geoOK){gpsMsg='blocked';refreshSlad();return}if(watch!=null)return;gpsMsg='wait';refreshSlad();
   try{watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:30000})}catch(e){onErr({code:1})}}
 function gpsStop(){if(watch!=null){try{navigator.geolocation.clearWatch(watch)}catch(e){}watch=null}me=null;follow=false;$('bGps').classList.remove('on');dirty=true;refreshSlad()}
-function onErr(e){if(e&&e.code==1){gpsMsg='blocked';if(watch!=null){try{navigator.geolocation.clearWatch(watch)}catch(x){}}watch=null;$('bGps').classList.remove('on');if(rec)rec.paused=true}else if(!me)gpsMsg='err';refreshSlad(!(e&&e.code==1))}
+function onErr(e){if(e&&e.code==1){gpsMsg='blocked';if(watch!=null){try{navigator.geolocation.clearWatch(watch)}catch(x){}}watch=null;$('bGps').classList.remove('on');if(rec)rec.paused=true}else if(!me)gpsMsg='err';refreshSlad(!(e&&e.code==1));try{shareBtn()}catch(x){}}
 function onPos(p){const c=p.coords,[x,z]=ll2xz(c.latitude,c.longitude);me={lat:c.latitude,lon:c.longitude,acc:c.accuracy,spd:c.speed,x,z,inside:inMap(c.latitude,c.longitude),t:p.timestamp};gpsMsg='ok';
   meLab.x=x;meLab.z=z;$('bGps').classList.add('on');
   if(firstFix&&me.inside){firstFix=false;if(!selItem){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(x,z,Math.min(sph.radius,3500),null,null,1400)}}
@@ -1256,25 +1263,23 @@ function favBox(){return`<div class="planbox" style="border-color:#f2a900"><b>�
   '<div class="note" style="margin:2px 0 0">Przytrzymaj palec na mapie (na komputerze: prawy przycisk myszy) albo otwórz lokal, atrakcję, trasę czy wynik wyszukiwania i stuknij <b>☆ Dodaj do ulubionych</b>. Gwiazdka zostanie na mapie na stałe.</div>'}</div>`}
 favMarks();
 
-// ---------- znajomi na mapie: pozycje na żywo przez publiczne serwery MQTT, szyfrowane kluczem z linku zaproszenia ----------
-// Serwery widzą tylko zaszyfrowane bajty. Klucz jest wyłącznie w linku (#z=…), który właściciel wysyła znajomym.
-// Każdy telefon zostawia na serwerze „ostatnią pozycję” (wiadomość zatrzymana, retain), więc po uruchomieniu mapy
-// od razu widać, gdzie kto był ostatnio, nawet jeśli ma już zamkniętą aplikację.
+
+// ---------- pozycje innych na żywo: czerwony przycisk „Udostępnij swoją pozycję” ----------
+// Jedna wspólna grupa dla wszystkich, którzy mają otwartą tę mapę (bez linków i zaproszeń).
+// Wymiana przez 3 publiczne serwery MQTT naraz; treść szyfrowana wspólnym kluczem mapy.
+// Każdy telefon zostawia na serwerze ostatnią pozycję (retain), więc po otwarciu mapy od razu widać, kto gdzie był.
 const FR_BRK=(window.__brokers||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt']);
+const FR_KEY='CfLD1VsYBArH2FnsecpW7A';
 const FR_COL=['#e53935','#8e24aa','#3949ab','#00897b','#f4511e','#6d4c41','#c2185b','#0277bd','#558b2f','#5e35b1'];
-const b64u={to:a=>btoa(String.fromCharCode.apply(null,Array.from(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
-  from:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o}};
+const b64u={from:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o}};
 const frCryptoOK=!!(window.crypto&&crypto.subtle&&window.TextEncoder&&window.WebSocket);
 let frUid=store.get('cp-uid',null);if(!frUid){frUid=(window.crypto&&crypto.getRandomValues?Array.from(crypto.getRandomValues(new Uint8Array(6))).map(x=>(x%36).toString(36)).join(''):Math.random().toString(36).slice(2,8));store.set('cp-uid',frUid)}
-let frOldTopic='',frGrp=store.get('cp-grp',null),frNick=store.get('cp-nick',''),frOn=store.get('cp-frOn',false),frAll=store.get('cp-friends',{}),frLabs={},frKey=null,frTopic='',frConns=[],frLast=null,frSentAt=0,frMsg='',frTick=null;
-// wejście z linku zaproszenia: #z=KLUCZ
-function frJoin(k){if(frGrp&&frGrp.k==k)return;frGrp={k,j:Date.now(),old:frGrp&&frOn?frGrp.k:(frGrp&&frGrp.old)||null};frAll={};store.set('cp-friends',frAll);store.set('cp-grp',frGrp);frStop();frKey=null}
-(function(){const m=/[#&]z=([A-Za-z0-9_-]{20,30})/.exec(location.hash||'');if(!m)return;
-  frJoin(m[1]);
-  frJoined=true;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}})();
-var frJoined;
-function frLink(){return location.origin+location.pathname+'#z='+frGrp.k}
-// --- najprostszy klient MQTT 3.1.1 przez WebSocket (tylko to, czego tu trzeba: połącz, subskrybuj, publikuj, ping)
+const frGrp={k:FR_KEY};
+let frOldTopic='',frNick=store.get('cp-nick',''),frOn=store.get('cp-frOn',false),frAll=store.get('cp-friends',{})||{},frLabs={},frKey=null,frTopic='',frConns=[],frLast=null,frSentAt=0,frTick=null;
+// po wcześniejszej wersji z grupami na zaproszenie: sprzątam swoją pozycję ze starej grupy i zapominam ją
+(function(){const g=store.get('cp-grp',null);if(g&&g.k&&g.k!=FR_KEY){frOldKey=g.k;frAll={};store.set('cp-friends',frAll)}if(g)store.set('cp-grp',null)})();
+var frOldKey;
+// --- najprostszy klient MQTT 3.1.1 przez WebSocket (połącz, subskrybuj, publikuj, ping)
 function mqStr(s){const b=new TextEncoder().encode(s);return[b.length>>8,b.length&255].concat(Array.from(b))}
 function mqLen(n){const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o}
 function mqPkt(h,body){return new Uint8Array([h].concat(mqLen(body.length),body))}
@@ -1289,90 +1294,83 @@ function mqConn(url){const c={url,ws:null,ok:false,buf:new Uint8Array(0),wait:20
     if(b.length<i+len)return;const t=b[0]>>4,body=b.subarray(i,i+len);c.buf=b.slice(i+len);
     if(t==2){if(body[1]===0){c.ok=true;c.wait=2000;c.ws.send(mqPkt(0x82,[0,1].concat(mqStr(frTopic+'/+'),[0])));
         c.ping=setInterval(()=>{try{c.ws&&c.ws.send(new Uint8Array([0xC0,0]))}catch(e){}},45000);frStatus();frSend(true);
-        if(frOldTopic){c.pub(frOldTopic+'/'+frUid,new Uint8Array(0),true);setTimeout(()=>{if(frGrp&&frGrp.old){delete frGrp.old;store.set('cp-grp',frGrp)}},5000)}}}
+        if(frOldTopic)c.pub(frOldTopic+'/'+frUid,new Uint8Array(0),true)}}
     else if(t==3){const tl=(body[0]<<8)|body[1],topic=new TextDecoder().decode(body.subarray(2,2+tl)),q=(b[0]>>1)&3;frGot(topic,body.slice(2+tl+(q?2:0)))}}};
   c.pub=(topic,payload,retain)=>{if(!c.ok||!c.ws)return false;try{c.ws.send(mqPkt(0x30|(retain?1:0),mqStr(topic).concat(Array.from(payload))));return true}catch(e){return false}};
   c.close=()=>{c.dead=true;clearTimeout(c.rt);clearInterval(c.ping);try{c.ws&&c.ws.close()}catch(e){}};
   c.open();return c}
 // --- szyfrowanie
-async function frPrep(){if(!frGrp||!frCryptoOK)return false;if(frKey&&frKey.k==frGrp.k)return true;
-  const raw=b64u.from(frGrp.k),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function frPrep(){if(!frCryptoOK)return false;if(frKey)return true;
   const hx=async r=>'cpnarty26/'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',r)).slice(0,8)).map(x=>(x<16?'0':'')+x.toString(16)).join('');
-  frKey={k:frGrp.k,key};frTopic=await hx(raw);frOldTopic=frGrp.old?await hx(b64u.from(frGrp.old)):'';return true}
+  const raw=b64u.from(FR_KEY);frKey={key:await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])};frTopic=await hx(raw);
+  if(frOldKey)frOldTopic=await hx(b64u.from(frOldKey));return true}
 async function frEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},frKey.key,new TextEncoder().encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return out}
 async function frDec(b){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},frKey.key,b.subarray(12));return JSON.parse(new TextDecoder().decode(pt))}
 async function frGot(topic,payload){const uid=topic.split('/').pop();if(!uid||uid==frUid)return;
   if(!payload.length){if(frAll[uid]){delete frAll[uid];frSave()}return}
   let o;try{o=await frDec(payload)}catch(e){return}if(!o||!isFinite(o.la)||!isFinite(o.lo)||!isFinite(o.t))return;
-  const old=frAll[uid];if(old&&old.t>=o.t)return;frAll[uid]={n:String(o.n||'Znajomy').slice(0,30),la:+o.la,lo:+o.lo,a:o.a|0,t:+o.t,s:o.s==null?null:+o.s,off:!!o.off};frSave()}
-let frSaveT=null;function frSave(){clearTimeout(frSaveT);frSaveT=setTimeout(()=>store.set('cp-friends',frAll),1500);frMarks();if(tab=='slad'&&!panel.classList.contains('closed'))frListUpd()}
-// --- start/stop
-async function frStart(){if(!frGrp||!frCryptoOK)return;try{if(!await frPrep())return}catch(e){frMsg='Ten telefon nie obsługuje szyfrowania, udostępnianie nie zadziała.';return}
-  if(frConns.length)return;frConns=FR_BRK.map(mqConn);clearInterval(frTick);frTick=setInterval(()=>{frSend();frMarks()},30000)}
-function frStop(){frConns.forEach(c=>c.close());frConns=[];clearInterval(frTick)}
-function frStatus(){const n=frConns.filter(c=>c.ok).length;const e=$('frSt');if(e)e.innerHTML=frStTxt()}
+  const old=frAll[uid];if(old&&old.t>=o.t)return;frAll[uid]={n:String(o.n||'Narciarz').slice(0,30),la:+o.la,lo:+o.lo,a:o.a|0,t:+o.t,s:o.s==null?null:+o.s};frSave()}
+let frSaveT=null;function frSave(){clearTimeout(frSaveT);frSaveT=setTimeout(()=>store.set('cp-friends',frAll),1500);frMarks();shareBtn();if(tab=='slad'&&!panel.classList.contains('closed'))frListUpd()}
+// --- połączenie: zawsze, gdy mapa jest otwarta (żeby widzieć innych), wysyłanie tylko po czerwonym przycisku
+async function frStart(){if(!frCryptoOK||frConns.length)return;try{if(!await frPrep())return}catch(e){return}
+  if(frConns.length)return;frConns=FR_BRK.map(mqConn);clearInterval(frTick);frTick=setInterval(()=>{frSend();frMarks();shareBtn()},30000)}
+function frStatus(){const e=$('frSt');if(e)e.innerHTML=frStTxt();shareBtn()}
 function frStTxt(){const n=frConns.filter(c=>c.ok).length;return!frConns.length?'':n?`<span style="color:#2e7d32">● połączono (${n} z ${frConns.length} serwerów)</span>`:navigator.onLine?'<span style="color:#b26a00">● łączę…</span>':'<span style="color:#c62828">● brak internetu, pokazuję ostatnie znane pozycje</span>'}
-// wysyłka mojej pozycji: przy ruchu co ≥8 s, w miejscu co 60 s (żeby było widać, że jestem „na żywo”)
-async function frSend(force){if(!frOn||!frNick||!me||!frConns.some(c=>c.ok))return;const now=Date.now();
+// wysyłka mojej pozycji: przy ruchu co ≥8 s, w miejscu co 60 s
+async function frSend(force){if(!frOn||!me||!frConns.some(c=>c.ok))return;const now=Date.now();
   if(!force&&frLast&&now-frSentAt<60000&&(now-frSentAt<8000||hav([frLast.la,frLast.lo],[me.lat,me.lon])<12))return;
   const o={n:frNick,la:+me.lat.toFixed(6),lo:+me.lon.toFixed(6),a:Math.round(me.acc||0),t:now,s:me.spd!=null?+me.spd.toFixed(1):null};frLast=o;frSentAt=now;
-  let b;try{b=await frEnc(o)}catch(e){return}frConns.forEach(c=>c.pub(frTopic+'/'+frUid,b,true));store.set('cp-melast',o)}
-async function frForget(){const empty=new Uint8Array(0);frConns.forEach(c=>c.pub(frTopic+'/'+frUid,empty,true))}
-function frOnPos(){frSend()}
+  let b;try{b=await frEnc(o)}catch(e){return}frConns.forEach(c=>c.pub(frTopic+'/'+frUid,b,true))}
+function frForget(){const empty=new Uint8Array(0);frConns.forEach(c=>c.pub(frTopic+'/'+frUid,empty,true))}
+function frOnPos(){frSend();shareBtn()}
+function frShareOn(){if(!frNick){frNick='Narciarz '+(10+Math.floor(Math.random()*90));store.set('cp-nick',frNick)}
+  frOn=true;store.set('cp-frOn',true);if(geoOK&&watch==null)gpsStart();frStart();frSend(true);shareBtn();
+  if(!geoOK||gpsMsg=='blocked')updMsg('Telefon nie daje mapie dostępu do lokalizacji. Zezwól na lokalizację dla tej strony w ustawieniach przeglądarki.');
+  else updMsg(`Wszyscy z otwartą mapą widzą Cię teraz jako „${frNick}”. Imię zmienisz w zakładce GPS.`);
+  if(tab=='slad')rSlad()}
+function frShareOff(){frOn=false;store.set('cp-frOn',false);frForget();frLast=null;shareBtn();if(tab=='slad')rSlad()}
+function frFresh(){return Object.keys(frAll).filter(u=>Date.now()-frAll[u].t<15*60000).length}
+// --- czerwony przycisk na głównym ekranie
+function shareBtn(){const b=$('bShare');if(!b)return;if(!frCryptoOK){b.hidden=true;return}b.hidden=false;if(b.dataset.sure)return;
+  const n=frFresh(),others=n?`<small>na mapie: ${n} ${n==1?'osoba':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'osoby':'osób'}</small>`:'';
+  if(!frOn){b.className='share';b.innerHTML=`<span>📍 Udostępnij swoją pozycję</span>${others}`;return}
+  const st=gpsMsg=='blocked'||!geoOK?'brak dostępu do GPS':!me?'szukam GPS…':!frConns.some(c=>c.ok)?(navigator.onLine?'łączę…':'brak internetu'):'';
+  b.className='share on'+(st?' wait':'');b.innerHTML=`<span><i></i>Udostępniasz: ${esc(frNick)}</span><small>${st||'inni widzą Cię na mapie'}${n?' · na mapie: '+n:''}</small>`}
+$('bShare').onclick=()=>{const b=$('bShare');if(!frOn){frShareOn();return}
+  if(b.dataset.sure){delete b.dataset.sure;clearTimeout(b._t);frShareOff();return}
+  b.dataset.sure=1;b.className='share stop';b.innerHTML='<span>Przestać udostępniać? Stuknij jeszcze raz</span>';b._t=setTimeout(()=>{delete b.dataset.sure;shareBtn()},4000)};
 // --- na mapie
 function frAge(t){const s=(Date.now()-t)/1000;if(s<90)return'teraz';if(s<3600)return Math.round(s/60)+' min temu';if(s<86400&&new Date(t).toDateString()==new Date().toDateString())return'dziś '+new Date(t).toTimeString().slice(0,5);
   return new Date(t).toLocaleDateString('pl-PL',{day:'numeric',month:'numeric'})+' '+new Date(t).toTimeString().slice(0,5)}
 function frCol(uid){let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return FR_COL[h%FR_COL.length]}
-function frMarks(){Object.keys(frLabs).forEach(k=>{const o=frLabs[k];if(!frAll[k]||!frGrp){o.el.remove();const i=labels.indexOf(o);if(i>=0)labels.splice(i,1);delete frLabs[k]}});
-  if(!frGrp){dirty=true;return}
+function frMarks(){Object.keys(frLabs).forEach(k=>{const o=frLabs[k];if(!frAll[k]){o.el.remove();const i=labels.indexOf(o);if(i>=0)labels.splice(i,1);delete frLabs[k]}});
   Object.keys(frAll).forEach(uid=>{const f=frAll[uid];if(!inMap(f.la,f.lo)||Date.now()-f.t>86400000){if(frLabs[uid])frLabs[uid].hide=1;return}const [x,z]=ll2xz(f.la,f.lo),old=(Date.now()-f.t)>10*60000;
     let o=frLabs[uid];if(!o){o=L('','',x,z,4,'fr',{uid,pr:.2});o.el.onclick=e=>{e.stopPropagation();selFr(uid)};frLabs[uid]=o}
     o.x=x;o.z=z;o.hide=0;o.el.innerHTML=`<span class="fr${old?' old':''}" style="--c:${frCol(uid)}"><i>${esc((f.n.trim()[0]||'?').toUpperCase())}</i><b>${esc(f.n)}</b><small>${frAge(f.t)}</small></span>`});dirty=true}
 function selFr(uid,fly=true){const f=frAll[uid];if(!f)return;clearSel();const [x,z]=ll2xz(f.la,f.lo);selItem={fr:uid,pin:{x,z,n:f.n}};
-  card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>${esc(f.n)}</h2><span class="tag" style="background:${frCol(uid)}">znajomy</span><span class="tag" style="background:#566577">${fmt(hAt(x,z))} m n.p.m.</span>
+  card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>${esc(f.n)}</h2><span class="tag" style="background:${frCol(uid)}">udostępnia pozycję</span><span class="tag" style="background:#566577">${fmt(hAt(x,z))} m n.p.m.</span>
   <div class="note" style="margin:6px 0 0"><b>Pozycja: ${frAge(f.t)}</b>${(Date.now()-f.t)>10*60000?' (ostatnie znane miejsce, telefon nie wysyła teraz pozycji)':''}${f.a?` · dokładność ±${f.a} m`:''}${f.s!=null&&f.s>1.5&&Date.now()-f.t<120000?` · jedzie ${Math.round(f.s*3.6)} km/h`:''}</div>
   <div class="links"><a class="sec2" href="https://www.google.com/maps/search/?api=1&query=${f.la.toFixed(5)},${f.lo.toFixed(5)}" target="_blank" rel="noopener">Google Maps</a></div>`;openCard();
   if(fly){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(x,z,Math.min(sph.radius,2500))}dirty=true}
-// --- panel w zakładce GPS
-function frBoxHtml(){let h=`<h3>👥 Znajomi na mapie</h3>`;
-  if(!frCryptoOK)return h+`<div class="warn">Ta przeglądarka nie obsługuje bezpiecznego udostępniania pozycji. Otwórz mapę w Chrome albo Safari pod zwykłym adresem.</div>`;
-  if(!frGrp)return h+`<p class="note" style="margin-top:0">Widzicie się nawzajem na mapie na żywo. Ostatnie miejsce każdego zostaje zapisane, więc widać je także po zamknięciu aplikacji.</p>
-    <div class="row"><button class="btn blue" id="frNew">Utwórz grupę i zaproś znajomych</button></div>
-    <p class="note">Dostałeś link od znajomego? Otwórz go, a dołączysz do jego grupy. Jeśli mapa otworzyła się bez grupy (np. z ikonki na ekranie telefonu), wklej link tutaj:</p>
-    <div class="row"><input id="frPaste" type="url" placeholder="Wklej link od znajomego" style="flex:1;min-width:0;font:600 16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ui2);color:var(--ink)"><button class="btn" id="frJoin">Dołącz</button></div>`;
-  h+=`<div class="row"><input id="frNick" type="text" maxlength="30" placeholder="Twoje imię (zobaczą je inni)" value="${esc(frNick)}" enterkeyhint="done" style="flex:1;min-width:0;font:600 16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ui2);color:var(--ink)">
-    <button class="btn ${frOn?'':'blue'}" id="frTg">${frOn?'Przestań pokazywać mnie':'Pokazuj mnie innym'}</button></div>`;
-  h+=frOn?`<p class="note" style="margin-top:0;color:#2e7d32"><b>✓ Inni widzą Cię na mapie jako „${esc(frNick)}”.</b> ${watch==null?'<b style="color:#c62828">Włącz GPS (przycisk wyżej), inaczej nie wyślę pozycji.</b>':me?'':'Czekam na sygnał GPS…'}</p>`
-    :`<p class="note" style="margin-top:0">Wpisz imię i stuknij <b>Pokazuj mnie innym</b>. Bez tego tylko oglądasz innych, a oni nie widzą Ciebie.</p>`;
-  h+=`<div class="note" id="frSt" style="margin:0 0 6px">${frStTxt()}</div>`;
-  h+=`<div id="frList">${frListHtml()}</div>`;
-  h+=`<div class="row"><button class="btn" id="frInv">📤 Wyślij link znajomym</button><button class="btn" id="frLeave">Opuść grupę</button></div>
-    <p class="note">Pozycja wysyła się, gdy mapa jest otwarta na ekranie. Po zablokowaniu telefonu albo zamknięciu mapy inni widzą Twoje <b>ostatnie miejsce</b> z godziną. Pozycje są szyfrowane: zobaczy je tylko ktoś, kto ma ten link.</p>`;
+// --- sekcja w zakładce GPS
+function frBoxHtml(){let h=`<h3>👥 Kto udostępnia pozycję</h3>`;
+  if(!frCryptoOK)return h+`<div class="warn">Ta przeglądarka nie obsługuje udostępniania pozycji. Otwórz mapę w Chrome albo Safari.</div>`;
+  h+=`<div class="row"><input id="frNick" type="text" maxlength="30" placeholder="Twoje imię na mapie" value="${esc(frNick)}" enterkeyhint="done" style="flex:1;min-width:0;font:600 16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ui2);color:var(--ink)">
+    <button class="btn ${frOn?'':'pri'}" id="frTg">${frOn?'Przestań udostępniać':'Udostępnij'}</button></div>`;
+  h+=`<div class="note" id="frSt" style="margin:0 0 6px">${frStTxt()}</div><div id="frList">${frListHtml()}</div>
+    <p class="note">Czerwony przycisk <b>📍 Udostępnij swoją pozycję</b> na mapie: każdy, kto ma otwartą tę mapę, od razu widzi Cię na mapie z imieniem. Pozycja wysyła się, gdy mapa jest otwarta na ekranie. Po zamknięciu mapy inni widzą Twoje <b>ostatnie miejsce</b> z godziną.</p>`;
   return h}
-function frListHtml(){let h='';const list=Object.keys(frAll).sort((a,b)=>frAll[b].t-frAll[a].t);
-  h+=list.length?list.map(u=>{const f=frAll[u],ins=inMap(f.la,f.lo);return`<button class="it" data-fr="${u}"><span class="n" style="background:${frCol(u)};height:24px;border-radius:50%;width:24px">${esc((f.n.trim()[0]||'?').toUpperCase())}</span><span>${esc(f.n)}</span><small>${frAge(f.t)}${ins?(me&&me.inside?' · '+kmTxt(Math.hypot(ll2xz(f.la,f.lo)[0]-me.x,ll2xz(f.la,f.lo)[1]-me.z)):''):' · poza mapą'}</small></button>`}).join('')
-    :`<p class="note">Nikogo jeszcze nie widać. Wyślij znajomym link (przycisk niżej). Gdy któryś z nich otworzy mapę i stuknie „Pokazuj mnie innym”, pojawi się tutaj i na mapie.</p>`;
-  return h}
+function frListHtml(){const list=Object.keys(frAll).sort((a,b)=>frAll[b].t-frAll[a].t);
+  return list.length?list.map(u=>{const f=frAll[u],ins=inMap(f.la,f.lo),q=ll2xz(f.la,f.lo);return`<button class="it" data-fr="${u}"><span class="n" style="background:${frCol(u)};height:24px;border-radius:50%;width:24px">${esc((f.n.trim()[0]||'?').toUpperCase())}</span><span>${esc(f.n)}</span><small>${frAge(f.t)}${ins?(me&&me.inside?' · '+kmTxt(Math.hypot(q[0]-me.x,q[1]-me.z)):''):' · poza mapą'}</small></button>`}).join('')
+    :`<p class="note">Nikt inny teraz nie udostępnia pozycji.</p>`}
 function frListUpd(){const e=$('frList');if(!e)return;e.innerHTML=frListHtml();const st=$('frSt');if(st)st.innerHTML=frStTxt();e.querySelectorAll('[data-fr]').forEach(x=>x.onclick=()=>{selFr(x.dataset.fr);if(isPhone())closePanel()})}
-function frPanel(){const box=$('frBox');if(!box)return;box.innerHTML=frBoxHtml();frWire()}
-function frWire(){const b=id=>$(id);
-  if(b('frNew'))b('frNew').onclick=()=>{frGrp={k:b64u.to(crypto.getRandomValues(new Uint8Array(16))),j:Date.now()};store.set('cp-grp',frGrp);frStart();frPanel();setTimeout(()=>{const i=$('frNick');if(i)i.focus()},50)};
-  if(b('frJoin'))b('frJoin').onclick=()=>{const m=/z=([A-Za-z0-9_-]{20,30})/.exec(b('frPaste').value);if(!m){const i=b('frPaste');i.style.borderColor='#c62828';i.value='';i.placeholder='To nie jest link do grupy, wklej cały link';return}frJoin(m[1]);frStart();frPanel()};
-  const ni=b('frNick');if(ni){const sv=()=>{const v=ni.value.trim().slice(0,30);if(v!=frNick){frNick=v;store.set('cp-nick',frNick);if(frOn)frSend(true)}};ni.onchange=sv;ni.onblur=sv;ni.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();sv();ni.blur()}}}
-  if(b('frTg'))b('frTg').onclick=()=>{const v=ni.value.trim().slice(0,30);if(!frOn&&!v){ni.focus();ni.style.borderColor='#c62828';ni.placeholder='Najpierw wpisz swoje imię';return}
-    frNick=v;store.set('cp-nick',frNick);frOn=!frOn;store.set('cp-frOn',frOn);if(frOn){if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();frStart();frSend(true)}else frForget();frPanel()};
-  if(b('frInv'))b('frInv').onclick=async()=>{const url=frLink(),txt='Mapa nart Madonna di Campiglio. Otwórz link, a zobaczymy się nawzajem na mapie:';
-    try{if(navigator.share){await navigator.share({title:'Mapa nart: nasza grupa',text:txt,url});return}}catch(e){if(e&&e.name=='AbortError')return}
-    let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch(e){}
-    const el=b('frInv');el.textContent=ok?'✓ Link skopiowany, wklej go znajomym':'Skopiuj ręcznie: '+url;el.style.whiteSpace='normal'};
-  if(b('frLeave'))sure(b('frLeave'),()=>{if(frOn)frForget();setTimeout(()=>{frStop();frGrp=null;frAll={};frOn=false;store.set('cp-grp',null);store.set('cp-friends',{});store.set('cp-frOn',false);frMarks();frPanel()},400)},'Na pewno opuścić grupę? Stuknij jeszcze raz');
+function frWire(){const b=id=>$(id);const ni=b('frNick');if(!ni)return;
+  const sv=()=>{const v=ni.value.trim().slice(0,30);if(v&&v!=frNick){frNick=v;store.set('cp-nick',frNick);if(frOn)frSend(true);shareBtn()}};ni.onchange=sv;ni.onblur=sv;ni.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();sv();ni.blur()}};
+  b('frTg').onclick=()=>{sv();if(frOn)frShareOff();else frShareOn()};
   pbody.querySelectorAll('[data-fr]').forEach(x=>x.onclick=()=>{selFr(x.dataset.fr);if(isPhone())closePanel()})}
-frMarks();if(frGrp)frStart();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&frGrp){frConns.forEach(c=>{if(c.dead)return;if(!c.ws){c.wait=500;c.retry()}else if(c.ok&&Date.now()-(c.seen||0)>60000){try{c.ws.close()}catch(e){}c.ok=false;c.wait=300}else{try{c.ws.send(new Uint8Array([0xC0,0]))}catch(e){}}});frMarks()}else if(frOn)frSend(true)});
-// link do grupy otwarty, gdy mapa już jest otwarta w tej karcie (zmienia się tylko końcówka adresu)
-window.addEventListener('hashchange',()=>{const m=/[#&]z=([A-Za-z0-9_-]{20,30})/.exec(location.hash||'');if(!m)return;frJoin(m[1]);try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}frMarks();frStart();try{setTab('slad');const e=$('frBox');if(e)e.scrollIntoView({block:'start'})}catch(e){}});
+frMarks();shareBtn();frStart();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){frConns.forEach(c=>{if(c.dead)return;if(!c.ws){c.wait=500;c.retry()}else if(c.ok&&Date.now()-(c.seen||0)>60000){try{c.ws.close()}catch(e){}c.ok=false;c.wait=300}else{try{c.ws.send(new Uint8Array([0xC0,0]))}catch(e){}}});frMarks();shareBtn()}else if(frOn)frSend(true)});
 window.addEventListener('online',()=>frConns.forEach(c=>{if(!c.ws&&!c.dead){c.wait=300;c.retry()}}));
-if(frJoined)setTimeout(()=>{try{setTab('slad');const e=$('frBox');if(e)e.scrollIntoView({block:'start'});const i=$('frNick');if(i&&!frNick)i.focus()}catch(e){}},1500);
 
 // ---------- wyszukiwanie wszystkiego: trasy, wyciągi, lokale, atrakcje, szczyty, miejscowości, ulice, kamery, adresy, współrzędne ----------
 const fold=t=>(t||'').toString().normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/ł/g,'l').replace(/[’'`´]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -1483,7 +1481,7 @@ async function offDownload(grp){if(OFF.busy)return;OFF.busy=true;OFF.err='';offR
   catch(e){OFF.err=/quota/i.test(String(e&&e.name||e))?'Brakuje miejsca w telefonie na całą mapę.':'Pobieranie przerwane. Spróbuj ponownie przez Wi-Fi.'}
   OFF.busy=false;await offCount();offRefresh()}
 // ---------- nowa wersja mapy: telefon sam sprawdza i proponuje odświeżenie ----------
-const APPV='06.12.2026 10:08';let updAt=0;
+const APPV='06.12.2026 11:42';let updAt=0;
 async function checkVer(manual){if(APPV.startsWith('__')||!navigator.onLine)return manual&&updMsg(navigator.onLine?'To wersja robocza.':'Brak internetu, nie mogę sprawdzić.');updAt=Date.now();
   try{const r=await fetch('wersja.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!=APPV)updShow(j.v);else if(manual)updMsg('Masz najnowszą wersję ('+APPV+').')}catch(e){if(manual)updMsg('Nie udało się sprawdzić. Spróbuj za chwilę.')}}
 function updMsg(t){const b=$('updBox');b.innerHTML=`<span>${esc(t)}</span><button id="updX">OK</button>`;b.hidden=false;$('updX').onclick=()=>b.hidden=true}
@@ -1511,7 +1509,7 @@ $('bSez').innerHTML=SEZ_ICON[season=='z'?'l':'z'];$('bSez').setAttribute('aria-l
 requestAnimationFrame(loop);
 $('load').hidden=true;setTimeout(wantDetail,300);
 // telefon na mapie od razu po otwarciu (przeglądarka raz zapyta o zgodę na lokalizację)
-if(gpsAuto&&geoOK){const go=()=>{try{gpsStart()}catch(e){}};try{navigator.permissions.query({name:'geolocation'}).then(st=>{if(st.state!='denied')go()},go)}catch(e){go()}}
+if((gpsAuto||frOn)&&geoOK){const go=()=>{try{gpsStart()}catch(e){}};try{navigator.permissions.query({name:'geolocation'}).then(st=>{if(st.state!='denied')go()},go)}catch(e){go()}}
 }
 }
 </script>
