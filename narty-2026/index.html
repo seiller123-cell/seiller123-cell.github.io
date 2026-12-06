@@ -102,6 +102,11 @@ input[type=search]{font:16px Barlow,sans-serif;width:100%;padding:9px 12px;borde
 .snow i{display:block;width:100%;max-width:56px;border-radius:6px 6px 0 0;background:linear-gradient(#ffffff,#cfe3f5);border:1px solid #9cc0e0;border-bottom:0}
 .snow b{color:var(--ink);font-size:14px}
 .fav{pointer-events:auto;cursor:pointer;transform:translate(-50%,-100%)!important;display:flex;align-items:center;gap:3px;max-width:170px;padding:2px 9px 2px 4px;border-radius:14px;background:#fff;border:2px solid #f2a900;box-shadow:0 1px 4px #0006;font:700 13px Barlow,sans-serif;color:#1d2733;line-height:20px}
+.lb>.fr{pointer-events:auto;cursor:pointer;transform:translate(-15px,-50%)!important;display:flex;align-items:center;gap:5px;width:max-content;max-width:210px;padding:2px 8px 2px 2px;border-radius:16px;background:#fff;border:2px solid var(--c);box-shadow:0 1px 5px #0007;font:700 13px Barlow,sans-serif;color:#1d2733;white-space:nowrap}
+.fr i{font-style:normal;display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:13px}
+.fr b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fr small{font:600 11px Barlow,sans-serif;color:#566577;flex:none}
+.fr.old{opacity:.8;border-style:dashed}
 .fav b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnum{transform:translate(-50%,-50%)!important;display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#e91e63;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006;font:700 14px Barlow,sans-serif}
 .plan li{display:grid;grid-template-columns:26px minmax(0,1fr) auto 36px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px;list-style:none}
@@ -499,7 +504,7 @@ function placeLabels(){
   const dist=camera.position.distanceTo(controls.target);const boxes=[];
   const sorted=labels.slice().sort((a,b)=>a.pr-b.pr);
   for(const o of sorted){
-    let ok=showLabels||o.type=='me'||o.type=='cel'||o.type=='poi'||o.type=='hotel'||o.type=='atr'||o.type=='cam'||o.type=='plan'||o.type=='fav';
+    let ok=showLabels||o.type=='me'||o.type=='cel'||o.type=='poi'||o.type=='hotel'||o.type=='atr'||o.type=='cam'||o.type=='plan'||o.type=='fav'||o.type=='fr';
     if(ok)switch(o.type){
       case'sec':ok=dist>8500;break;
       case'pl':ok=o.r==1?true:o.r==2?dist<14000:dist<6000;break;
@@ -513,12 +518,13 @@ function placeLabels(){
       case'atr':ok=atrOn[o.a.k]&&dist<15000||(selItem&&selItem.a===o.a);break
       case'plan':ok=planOn||!!(selItem&&selItem.plan);break
       case'fav':ok=dist<45000||(selItem&&selItem.fav===o.fav);break
+      case'fr':ok=!o.hide&&!!frGrp;break
       case'cam':ok=camOn&&dist<16000||(selItem&&selItem.c===o.cam);break
       case'st':ok=showTown&&dist<2600;break}
-    if(ok){const wy=Y(o.x,o.z,o.yo*VE);v3.set(o.x,wy,o.z).project(camera);if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1)ok=false;else if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&o.type!='plan'&&o.type!='fav'&&behindHill(o.x,o.type=='sec'?Y(o.x,o.z,40):wy+(o.type=='pk'?25:8),o.z))ok=false}
-    if(ok){const sx=(v3.x+1)/2*W,sy=(1-v3.y)/2*H;const w=o.type=='sec'?150:o.type=='num'||o.type=='poi'||o.type=='me'||o.type=='cel'||o.type=='atr'||o.type=='cam'||o.type=='plan'?28:o.type=='ln'?90:o.type=='st'?8+o.el.textContent.length*5.6:o.type=='hotel'?118:o.type=='fav'?Math.min(170,34+o.fav.n.length*7):120,h=o.type=='sec'?24:18;
+    if(ok){const wy=Y(o.x,o.z,o.yo*VE);v3.set(o.x,wy,o.z).project(camera);if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1)ok=false;else if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&o.type!='plan'&&o.type!='fav'&&o.type!='fr'&&behindHill(o.x,o.type=='sec'?Y(o.x,o.z,40):wy+(o.type=='pk'?25:8),o.z))ok=false}
+    if(ok){const sx=(v3.x+1)/2*W,sy=(1-v3.y)/2*H;const w=o.type=='sec'?150:o.type=='num'||o.type=='poi'||o.type=='me'||o.type=='cel'||o.type=='atr'||o.type=='cam'||o.type=='plan'?28:o.type=='ln'?90:o.type=='st'?8+o.el.textContent.length*5.6:o.type=='hotel'?118:o.type=='fav'?Math.min(170,34+o.fav.n.length*7):o.type=='fr'?150:120,h=o.type=='sec'?24:18;
       const r=[sx-w/2,sy-h,sx+w/2,sy];
-      if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&o.type!='plan'&&o.type!='fav'&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))ok=false;
+      if(o.type!='me'&&o.type!='cel'&&o.type!='hotel'&&o.type!='plan'&&o.type!='fav'&&o.type!='fr'&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))ok=false;
       else{boxes.push(r);o.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`}}
     if(ok!==o.vis){o.el.style.display=ok?'':'none';o.vis=ok}
   }
@@ -809,6 +815,7 @@ function onPos(p){const c=p.coords,[x,z]=ll2xz(c.latitude,c.longitude);me={lat:c
   if(firstFix&&me.inside){firstFix=false;if(!selItem){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(x,z,Math.min(sph.radius,3500),null,null,1400)}}
   if(follow&&me.inside)flyTo(x,z,null,null,null,500);
   try{navOnPos()}catch(e){console.error(e)}
+  try{frOnPos()}catch(e){console.error(e)}
   if(rec&&!rec.paused&&c.accuracy<60)addPt(rec.pts,[+c.latitude.toFixed(6),+c.longitude.toFixed(6),Math.round(p.timestamp/1000),c.speed!=null?+c.speed.toFixed(1):null]);
   dirty=true;refreshSlad(true)}
 $('bGps').onclick=()=>{if(watch==null){follow=true;gpsStart();setTab('slad')}else if(me&&me.inside){follow=true;sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(me.x,me.z,Math.min(sph.radius,4000))}else setTab('slad')};
@@ -859,6 +866,7 @@ function rSlad(){
   else if(gpsMsg=='err')h+=`<div class="warn">Nie udało się ustalić pozycji. Wyjdź pod gołe niebo i spróbuj ponownie.</div>`;
   else if(gpsMsg=='badgpx')h+=`<div class="warn">Tego pliku nie da się odczytać jako GPX.</div>`;
   if(me)h+=me.inside?`<p class="note">Jesteś na wysokości ok. ${fmt(hAt(me.x,me.z))} m (dokładność ±${Math.round(me.acc)} m).</p>`:`<p class="note">Jesteś poza mapą, ok. ${fmt(hav([me.lat,me.lon],[46.2295,10.8268])/1000)} km od Madonna di Campiglio. Kropka pojawi się, gdy dojedziesz.</p>`;
+  h+=`<div id="frBox">${frBoxHtml()}</div>`;
   h+=`<h3>Nagrywanie śladu</h3>`;
   if(rec)h+=`<div id="rstats">${statGrid(stats(rec.pts),true)}</div><div class="row" style="margin-top:10px"><button class="btn" id="rPause">${rec.paused?'Wznów':'Pauza'}</button><button class="btn pri" id="rStop">Zakończ i zapisz</button></div><p class="note">Ekran musi zostać włączony, bo po wygaszeniu telefon wstrzymuje GPS dla stron internetowych.</p>`;
   else h+=`<div class="row"><button class="btn pri" id="rStart" ${!geoOK||blocked?'disabled':''}>● Zacznij nagrywać</button><label class="btn" style="display:inline-flex;align-items:center">Wczytaj GPX<input type="file" id="gpxIn" accept=".gpx,.xml,.txt,application/gpx+xml" hidden></label></div>`;
@@ -874,7 +882,7 @@ function rSlad(){
   pbody.querySelectorAll('[data-nx]').forEach(x=>x.onclick=()=>{navMax=x.dataset.nx;store.set('cp-navmax',navMax);if(nav&&!nav.done)(nav.pl?navPlan(nav.pl):navTo(nav.tg));rSlad()});if(b('gOff'))b('gOff').onclick=gpsStop;
   if(b('rStart'))b('rStart').onclick=recStart;if(b('rStop'))b('rStop').onclick=recStop;if(b('rPause'))b('rPause').onclick=()=>{rec.paused=!rec.paused;rSlad()};
   if(b('gpxIn'))b('gpxIn').onchange=e=>{const f=e.target.files[0];if(f)importGpx(f)};
-  b('demo').onclick=()=>{demo=demoTrack();showTrack(demo)};
+  b('demo').onclick=()=>{demo=demoTrack();showTrack(demo)};frWire();
   pbody.querySelectorAll('[data-sh]').forEach(x=>x.onclick=()=>{const t=tracks.find(y=>y.id==+x.dataset.sh);if(shown==t.id){shown=null;drawTrack([]);rSlad()}else showTrack(t)});
   pbody.querySelectorAll('[data-gx]').forEach(x=>x.onclick=()=>saveGpx(tracks.find(y=>y.id==+x.dataset.gx),x));
   pbody.querySelectorAll('[data-rm]').forEach(x=>{let arm=false;x.onclick=()=>{if(!arm){arm=true;x.textContent='Na pewno?';return}const id=+x.dataset.rm;tracks=tracks.filter(y=>y.id!=id);store.set('cp-tracks',tracks);if(shown==id){shown=null;drawTrack([])}rSlad()}});
@@ -1214,7 +1222,7 @@ let favs=(store.get('cp-fav',[])||[]).filter(f=>f&&isFinite(f.x)&&isFinite(f.z)&
 function favSave(){store.set('cp-fav',favs);FIDX=null;favMarks()}
 function favMarks(){favLabs.forEach(o=>{o.el.remove();const i=labels.indexOf(o);if(i>=0)labels.splice(i,1)});favLabs=[];
   favs.forEach(f=>{const o=L(`<span class="fav" title="${esc(f.n)}">⭐<b>${esc(f.n)}</b></span>`,'',f.x,f.z,6,'fav',{fav:f,pr:.3});o.el.firstChild.onclick=e=>{e.stopPropagation();selFav(f)};favLabs.push(o)});dirty=true}
-function favPoint(s){if(!s||s.fav)return null;if(s.pin)return{x:s.pin.x,z:s.pin.z,n:s.pin.n&&!/^(Wybrany punkt|Punkt ze współrzędnych)$/.test(s.pin.n)?s.pin.n:''};
+function favPoint(s){if(!s||s.fav||s.fr)return null;if(s.pin)return{x:s.pin.x,z:s.pin.z,n:s.pin.n&&!/^(Wybrany punkt|Punkt ze współrzędnych)$/.test(s.pin.n)?s.pin.n:''};
   if(s.p)return{x:s.p.p[0],z:s.p.p[1],n:s.p.n};if(s.a)return{x:s.a.p[0],z:s.a.p[1],n:s.a.n};if(s.c)return{x:s.c.p[0],z:s.c.p[1],n:'Kamera '+s.c.n};
   if(s.l)return{x:s.l.p[0][0],z:s.l.p[0][1],n:'Dolna stacja: '+(s.l.n||'wyciąg')};if(s.r){const p=runTop(s.r);return{x:p[0],z:p[1],n:'Start trasy '+((s.r.ref?s.r.ref+'. ':'')+(s.r.n||''))}}return null}
 function favAdd(pt){const f={x:Math.round(pt.x*10)/10,z:Math.round(pt.z*10)/10,n:(pt.n||'Moje miejsce').slice(0,60),t:Date.now()};favs.push(f);favSave();if(tab=='trasy')rTrasy();return f}
@@ -1242,6 +1250,114 @@ function favBox(){return`<div class="planbox" style="border-color:#f2a900"><b>�
   ${favs.length?favs.map((f,i)=>`<button class="it" data-fv="${i}"><span class="n" style="background:#f2a900;height:24px">⭐</span><span>${esc(f.n)}</span><small>${fmt(hAt(f.x,f.z))} m</small></button>`).join(''):
   '<div class="note" style="margin:2px 0 0">Przytrzymaj palec na mapie (na komputerze: prawy przycisk myszy) albo otwórz lokal, atrakcję, trasę czy wynik wyszukiwania i stuknij <b>☆ Dodaj do ulubionych</b>. Gwiazdka zostanie na mapie na stałe.</div>'}</div>`}
 favMarks();
+
+// ---------- znajomi na mapie: pozycje na żywo przez publiczne serwery MQTT, szyfrowane kluczem z linku zaproszenia ----------
+// Serwery widzą tylko zaszyfrowane bajty. Klucz jest wyłącznie w linku (#z=…), który właściciel wysyła znajomym.
+// Każdy telefon zostawia na serwerze „ostatnią pozycję” (wiadomość zatrzymana, retain), więc po uruchomieniu mapy
+// od razu widać, gdzie kto był ostatnio, nawet jeśli ma już zamkniętą aplikację.
+const FR_BRK=(window.__brokers||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt']);
+const FR_COL=['#e53935','#8e24aa','#3949ab','#00897b','#f4511e','#6d4c41','#c2185b','#0277bd','#558b2f','#5e35b1'];
+const b64u={to:a=>btoa(String.fromCharCode.apply(null,Array.from(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  from:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o}};
+const frCryptoOK=!!(window.crypto&&crypto.subtle&&window.TextEncoder&&window.WebSocket);
+let frUid=store.get('cp-uid',null);if(!frUid){frUid=Array.from(crypto.getRandomValues(new Uint8Array(6))).map(x=>(x%36).toString(36)).join('');store.set('cp-uid',frUid)}
+let frGrp=store.get('cp-grp',null),frNick=store.get('cp-nick',''),frOn=store.get('cp-frOn',false),frAll=store.get('cp-friends',{}),frLabs={},frKey=null,frTopic='',frConns=[],frLast=null,frSentAt=0,frMsg='',frTick=null;
+// wejście z linku zaproszenia: #z=KLUCZ
+(function(){const m=/[#&]z=([A-Za-z0-9_-]{20,30})/.exec(location.hash||'');if(!m)return;
+  if(!frGrp||frGrp.k!=m[1]){frGrp={k:m[1],j:Date.now()};frAll={};store.set('cp-friends',frAll);store.set('cp-grp',frGrp)}
+  frJoined=true;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}})();
+var frJoined;
+function frLink(){return location.origin+location.pathname+'#z='+frGrp.k}
+// --- najprostszy klient MQTT 3.1.1 przez WebSocket (tylko to, czego tu trzeba: połącz, subskrybuj, publikuj, ping)
+function mqStr(s){const b=new TextEncoder().encode(s);return[b.length>>8,b.length&255].concat(Array.from(b))}
+function mqLen(n){const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o}
+function mqPkt(h,body){return new Uint8Array([h].concat(mqLen(body.length),body))}
+function mqConn(url){const c={url,ws:null,ok:false,buf:new Uint8Array(0),wait:2000,ping:null,dead:false};
+  c.open=()=>{if(c.dead)return;let ws;try{ws=new WebSocket(url,['mqtt'])}catch(e){return c.retry()}c.ws=ws;ws.binaryType='arraybuffer';
+    ws.onopen=()=>{const id=('cp'+frUid+Math.random().toString(36).slice(2,8)).slice(0,23);
+      ws.send(mqPkt(0x10,mqStr('MQTT').concat([4,2,0,60],mqStr(id))))};
+    ws.onmessage=e=>{const a=new Uint8Array(e.data),n=new Uint8Array(c.buf.length+a.length);n.set(c.buf);n.set(a,c.buf.length);c.buf=n;c.parse()};
+    ws.onclose=()=>{c.ok=false;clearInterval(c.ping);c.ws=null;frStatus();c.retry()};ws.onerror=()=>{}};
+  c.retry=()=>{if(c.dead)return;clearTimeout(c.rt);c.rt=setTimeout(c.open,c.wait);c.wait=Math.min(c.wait*2,60000)};
+  c.parse=()=>{for(;;){const b=c.buf;if(b.length<2)return;let len=0,mul=1,i=1,d;do{if(i>=b.length)return;d=b[i++];len+=(d&127)*mul;mul*=128}while(d&128);
+    if(b.length<i+len)return;const t=b[0]>>4,body=b.subarray(i,i+len);c.buf=b.slice(i+len);
+    if(t==2){if(body[1]===0){c.ok=true;c.wait=2000;c.ws.send(mqPkt(0x82,[0,1].concat(mqStr(frTopic+'/+'),[0])));
+        c.ping=setInterval(()=>{try{c.ws&&c.ws.send(new Uint8Array([0xC0,0]))}catch(e){}},45000);frStatus();frSend(true)}}
+    else if(t==3){const tl=(body[0]<<8)|body[1],topic=new TextDecoder().decode(body.subarray(2,2+tl)),q=(b[0]>>1)&3;frGot(topic,body.slice(2+tl+(q?2:0)))}}};
+  c.pub=(topic,payload,retain)=>{if(!c.ok||!c.ws)return false;try{c.ws.send(mqPkt(0x30|(retain?1:0),mqStr(topic).concat(Array.from(payload))));return true}catch(e){return false}};
+  c.close=()=>{c.dead=true;clearTimeout(c.rt);clearInterval(c.ping);try{c.ws&&c.ws.close()}catch(e){}};
+  c.open();return c}
+// --- szyfrowanie
+async function frPrep(){if(!frGrp||!frCryptoOK)return false;if(frKey&&frKey.k==frGrp.k)return true;
+  const raw=b64u.from(frGrp.k),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));frKey={k:frGrp.k,key};frTopic='cpnarty26/'+Array.from(h.slice(0,8)).map(x=>(x<16?'0':'')+x.toString(16)).join('');return true}
+async function frEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},frKey.key,new TextEncoder().encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return out}
+async function frDec(b){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},frKey.key,b.subarray(12));return JSON.parse(new TextDecoder().decode(pt))}
+async function frGot(topic,payload){const uid=topic.split('/').pop();if(!uid||uid==frUid)return;
+  if(!payload.length){if(frAll[uid]){delete frAll[uid];frSave()}return}
+  let o;try{o=await frDec(payload)}catch(e){return}if(!o||!isFinite(o.la)||!isFinite(o.lo)||!isFinite(o.t))return;
+  const old=frAll[uid];if(old&&old.t>=o.t)return;frAll[uid]={n:String(o.n||'Znajomy').slice(0,30),la:+o.la,lo:+o.lo,a:o.a|0,t:+o.t,s:o.s==null?null:+o.s,off:!!o.off};frSave()}
+let frSaveT=null;function frSave(){clearTimeout(frSaveT);frSaveT=setTimeout(()=>store.set('cp-friends',frAll),1500);frMarks();if(tab=='slad'&&!panel.classList.contains('closed'))frPanel()}
+// --- start/stop
+async function frStart(){if(!frGrp||!frCryptoOK)return;try{if(!await frPrep())return}catch(e){frMsg='Ten telefon nie obsługuje szyfrowania, udostępnianie nie zadziała.';return}
+  if(frConns.length)return;frConns=FR_BRK.map(mqConn);clearInterval(frTick);frTick=setInterval(()=>{frSend();frMarks()},30000)}
+function frStop(){frConns.forEach(c=>c.close());frConns=[];clearInterval(frTick)}
+function frStatus(){const n=frConns.filter(c=>c.ok).length;const e=$('frSt');if(e)e.innerHTML=frStTxt()}
+function frStTxt(){const n=frConns.filter(c=>c.ok).length;return!frConns.length?'':n?`<span style="color:#2e7d32">● połączono (${n} z ${frConns.length} serwerów)</span>`:navigator.onLine?'<span style="color:#b26a00">● łączę…</span>':'<span style="color:#c62828">● brak internetu, pokazuję ostatnie znane pozycje</span>'}
+// wysyłka mojej pozycji: przy ruchu co ≥8 s, w miejscu co 60 s (żeby było widać, że jestem „na żywo”)
+async function frSend(force){if(!frOn||!frNick||!me||!frConns.some(c=>c.ok))return;const now=Date.now();
+  if(!force&&frLast&&now-frSentAt<60000&&(now-frSentAt<8000||hav([frLast.la,frLast.lo],[me.lat,me.lon])<12))return;
+  const o={n:frNick,la:+me.lat.toFixed(6),lo:+me.lon.toFixed(6),a:Math.round(me.acc||0),t:now,s:me.spd!=null?+me.spd.toFixed(1):null};frLast=o;frSentAt=now;
+  let b;try{b=await frEnc(o)}catch(e){return}frConns.forEach(c=>c.pub(frTopic+'/'+frUid,b,true));store.set('cp-melast',o)}
+async function frForget(){const empty=new Uint8Array(0);frConns.forEach(c=>c.pub(frTopic+'/'+frUid,empty,true))}
+function frOnPos(){frSend()}
+// --- na mapie
+function frAge(t){const s=(Date.now()-t)/1000;if(s<90)return'teraz';if(s<3600)return Math.round(s/60)+' min temu';if(s<86400&&new Date(t).toDateString()==new Date().toDateString())return'dziś '+new Date(t).toTimeString().slice(0,5);
+  return new Date(t).toLocaleDateString('pl-PL',{day:'numeric',month:'numeric'})+' '+new Date(t).toTimeString().slice(0,5)}
+function frCol(uid){let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return FR_COL[h%FR_COL.length]}
+function frMarks(){Object.keys(frLabs).forEach(k=>{const o=frLabs[k];if(!frAll[k]||!frGrp){o.el.remove();const i=labels.indexOf(o);if(i>=0)labels.splice(i,1);delete frLabs[k]}});
+  if(!frGrp){dirty=true;return}
+  Object.keys(frAll).forEach(uid=>{const f=frAll[uid];if(!inMap(f.la,f.lo)){if(frLabs[uid])frLabs[uid].hide=1;return}const [x,z]=ll2xz(f.la,f.lo),old=(Date.now()-f.t)>10*60000;
+    let o=frLabs[uid];if(!o){o=L('','',x,z,4,'fr',{uid,pr:.2});o.el.onclick=e=>{e.stopPropagation();selFr(uid)};frLabs[uid]=o}
+    o.x=x;o.z=z;o.hide=0;o.el.innerHTML=`<span class="fr${old?' old':''}" style="--c:${frCol(uid)}"><i>${esc((f.n.trim()[0]||'?').toUpperCase())}</i><b>${esc(f.n)}</b><small>${frAge(f.t)}</small></span>`});dirty=true}
+function selFr(uid,fly=true){const f=frAll[uid];if(!f)return;clearSel();const [x,z]=ll2xz(f.la,f.lo);selItem={fr:uid,pin:{x,z,n:f.n}};
+  card.innerHTML=`<button class="x" aria-label="Zamknij">×</button><h2>${esc(f.n)}</h2><span class="tag" style="background:${frCol(uid)}">znajomy</span><span class="tag" style="background:#566577">${fmt(hAt(x,z))} m n.p.m.</span>
+  <div class="note" style="margin:6px 0 0"><b>Pozycja: ${frAge(f.t)}</b>${(Date.now()-f.t)>10*60000?' (ostatnie znane miejsce, telefon nie wysyła teraz pozycji)':''}${f.a?` · dokładność ±${f.a} m`:''}${f.s!=null&&f.s>1.5&&Date.now()-f.t<120000?` · jedzie ${Math.round(f.s*3.6)} km/h`:''}</div>
+  <div class="links"><a class="sec2" href="https://www.google.com/maps/search/?api=1&query=${f.la.toFixed(5)},${f.lo.toFixed(5)}" target="_blank" rel="noopener">Google Maps</a></div>`;openCard();
+  if(fly){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(x,z,Math.min(sph.radius,2500))}dirty=true}
+// --- panel w zakładce GPS
+function frBoxHtml(){let h=`<h3>👥 Znajomi na mapie</h3>`;
+  if(!frCryptoOK)return h+`<div class="warn">Ta przeglądarka nie obsługuje bezpiecznego udostępniania pozycji. Otwórz mapę w Chrome albo Safari pod zwykłym adresem.</div>`;
+  if(!frGrp)return h+`<p class="note" style="margin-top:0">Widzicie się nawzajem na mapie na żywo. Ostatnie miejsce każdego zostaje zapisane, więc widać je także po zamknięciu aplikacji.</p>
+    <div class="row"><button class="btn blue" id="frNew">Utwórz grupę i zaproś znajomych</button></div>
+    <p class="note">Dostałeś link od znajomego? Po prostu go otwórz, a dołączysz do jego grupy.</p>`;
+  h+=`<div class="row"><input id="frNick" type="text" maxlength="30" placeholder="Twoje imię (zobaczą je inni)" value="${esc(frNick)}" enterkeyhint="done" style="flex:1;min-width:0;font:600 16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ui2);color:var(--ink)">
+    <button class="btn ${frOn?'':'blue'}" id="frTg">${frOn?'Przestań pokazywać mnie':'Pokazuj mnie innym'}</button></div>`;
+  h+=frOn?`<p class="note" style="margin-top:0;color:#2e7d32"><b>✓ Inni widzą Cię na mapie jako „${esc(frNick)}”.</b> ${watch==null?'<b style="color:#c62828">Włącz GPS (przycisk wyżej), inaczej nie wyślę pozycji.</b>':me?'':'Czekam na sygnał GPS…'}</p>`
+    :`<p class="note" style="margin-top:0">Wpisz imię i stuknij <b>Pokazuj mnie innym</b>. Bez tego tylko oglądasz innych, a oni nie widzą Ciebie.</p>`;
+  h+=`<div class="note" id="frSt" style="margin:0 0 6px">${frStTxt()}</div>`;
+  const list=Object.keys(frAll).sort((a,b)=>frAll[b].t-frAll[a].t);
+  h+=list.length?list.map(u=>{const f=frAll[u],ins=inMap(f.la,f.lo);return`<button class="it" data-fr="${u}"><span class="n" style="background:${frCol(u)};height:24px;border-radius:50%;width:24px">${esc((f.n.trim()[0]||'?').toUpperCase())}</span><span>${esc(f.n)}</span><small>${frAge(f.t)}${ins?(me&&me.inside?' · '+kmTxt(Math.hypot(ll2xz(f.la,f.lo)[0]-me.x,ll2xz(f.la,f.lo)[1]-me.z)):''):' · poza mapą'}</small></button>`}).join('')
+    :`<p class="note">Nikogo jeszcze nie widać. Wyślij znajomym link (przycisk niżej). Gdy któryś z nich otworzy mapę i stuknie „Pokazuj mnie innym”, pojawi się tutaj i na mapie.</p>`;
+  h+=`<div class="row"><button class="btn" id="frInv">📤 Wyślij link znajomym</button><button class="btn" id="frLeave">Opuść grupę</button></div>
+    <p class="note">Pozycja wysyła się, gdy mapa jest otwarta na ekranie. Po zablokowaniu telefonu albo zamknięciu mapy inni widzą Twoje <b>ostatnie miejsce</b> z godziną. Pozycje są szyfrowane: zobaczy je tylko ktoś, kto ma ten link.</p>`;
+  return h}
+function frPanel(){const box=$('frBox');if(!box)return;box.innerHTML=frBoxHtml();frWire()}
+function frWire(){const b=id=>$(id);
+  if(b('frNew'))b('frNew').onclick=()=>{frGrp={k:b64u.to(crypto.getRandomValues(new Uint8Array(16))),j:Date.now()};store.set('cp-grp',frGrp);frStart();frPanel();setTimeout(()=>{const i=$('frNick');if(i)i.focus()},50)};
+  const ni=b('frNick');if(ni){const sv=()=>{const v=ni.value.trim().slice(0,30);if(v!=frNick){frNick=v;store.set('cp-nick',frNick);if(frOn)frSend(true)}};ni.onchange=sv;ni.onblur=sv;ni.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();sv();ni.blur()}}}
+  if(b('frTg'))b('frTg').onclick=()=>{const v=ni.value.trim().slice(0,30);if(!frOn&&!v){ni.focus();ni.style.borderColor='#c62828';ni.placeholder='Najpierw wpisz swoje imię';return}
+    frNick=v;store.set('cp-nick',frNick);frOn=!frOn;store.set('cp-frOn',frOn);if(frOn){if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();frStart();frSend(true)}else frForget();frPanel()};
+  if(b('frInv'))b('frInv').onclick=async()=>{const url=frLink(),txt='Mapa nart Madonna di Campiglio. Otwórz link, a zobaczymy się nawzajem na mapie:';
+    try{if(navigator.share){await navigator.share({title:'Mapa nart: nasza grupa',text:txt,url});return}}catch(e){if(e&&e.name=='AbortError')return}
+    let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch(e){}
+    const el=b('frInv');el.textContent=ok?'✓ Link skopiowany, wklej go znajomym':'Skopiuj ręcznie: '+url;el.style.whiteSpace='normal'};
+  if(b('frLeave'))sure(b('frLeave'),()=>{if(frOn)frForget();setTimeout(()=>{frStop();frGrp=null;frAll={};frOn=false;store.set('cp-grp',null);store.set('cp-friends',{});store.set('cp-frOn',false);frMarks();frPanel()},400)},'Na pewno opuścić grupę? Stuknij jeszcze raz');
+  pbody.querySelectorAll('[data-fr]').forEach(x=>x.onclick=()=>{selFr(x.dataset.fr);if(isPhone())closePanel()})}
+frMarks();if(frGrp)frStart();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&frGrp){frConns.forEach(c=>{if(!c.ws&&!c.dead){c.wait=500;c.retry()}});frMarks()}else if(frOn)frSend(true)});
+window.addEventListener('online',()=>frConns.forEach(c=>{if(!c.ws&&!c.dead){c.wait=300;c.retry()}}));
+if(frJoined)setTimeout(()=>{try{setTab('slad');const e=$('frBox');if(e)e.scrollIntoView({block:'start'});const i=$('frNick');if(i&&!frNick)i.focus()}catch(e){}},1500);
 
 // ---------- wyszukiwanie wszystkiego: trasy, wyciągi, lokale, atrakcje, szczyty, miejscowości, ulice, kamery, adresy, współrzędne ----------
 const fold=t=>(t||'').toString().normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/ł/g,'l').replace(/[’'`´]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -1352,7 +1468,7 @@ async function offDownload(grp){if(OFF.busy)return;OFF.busy=true;OFF.err='';offR
   catch(e){OFF.err=/quota/i.test(String(e&&e.name||e))?'Brakuje miejsca w telefonie na całą mapę.':'Pobieranie przerwane. Spróbuj ponownie przez Wi-Fi.'}
   OFF.busy=false;await offCount();offRefresh()}
 // ---------- nowa wersja mapy: telefon sam sprawdza i proponuje odświeżenie ----------
-const APPV='05.12.2026 20:29';let updAt=0;
+const APPV='06.12.2026 08:57';let updAt=0;
 async function checkVer(manual){if(APPV.startsWith('__')||!navigator.onLine)return manual&&updMsg(navigator.onLine?'To wersja robocza.':'Brak internetu, nie mogę sprawdzić.');updAt=Date.now();
   try{const r=await fetch('wersja.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!=APPV)updShow(j.v);else if(manual)updMsg('Masz najnowszą wersję ('+APPV+').')}catch(e){if(manual)updMsg('Nie udało się sprawdzić. Spróbuj za chwilę.')}}
 function updMsg(t){const b=$('updBox');b.innerHTML=`<span>${esc(t)}</span><button id="updX">OK</button>`;b.hidden=false;$('updX').onclick=()=>b.hidden=true}
