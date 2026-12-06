@@ -809,7 +809,7 @@ const geoOK=!!(navigator.geolocation);
 function gpsStart(){if(!geoOK){gpsMsg='blocked';refreshSlad();return}if(watch!=null)return;gpsMsg='wait';refreshSlad();
   try{watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:30000})}catch(e){onErr({code:1})}}
 function gpsStop(){if(watch!=null){try{navigator.geolocation.clearWatch(watch)}catch(e){}watch=null}me=null;follow=false;$('bGps').classList.remove('on');dirty=true;refreshSlad()}
-function onErr(e){if(e&&e.code==1){gpsMsg='blocked';if(watch!=null){try{navigator.geolocation.clearWatch(watch)}catch(x){}}watch=null;$('bGps').classList.remove('on');if(rec)rec.paused=true}else if(!me)gpsMsg='err';refreshSlad()}
+function onErr(e){if(e&&e.code==1){gpsMsg='blocked';if(watch!=null){try{navigator.geolocation.clearWatch(watch)}catch(x){}}watch=null;$('bGps').classList.remove('on');if(rec)rec.paused=true}else if(!me)gpsMsg='err';refreshSlad(!(e&&e.code==1))}
 function onPos(p){const c=p.coords,[x,z]=ll2xz(c.latitude,c.longitude);me={lat:c.latitude,lon:c.longitude,acc:c.accuracy,spd:c.speed,x,z,inside:inMap(c.latitude,c.longitude),t:p.timestamp};gpsMsg='ok';
   meLab.x=x;meLab.z=z;$('bGps').classList.add('on');
   if(firstFix&&me.inside){firstFix=false;if(!selItem){sph.setFromVector3(camera.position.clone().sub(controls.target));flyTo(x,z,Math.min(sph.radius,3500),null,null,1400)}}
@@ -849,10 +849,15 @@ function demoTrack(){const seq=[['Spinale Express','Spinale diretta'],['5 Laghi'
   for(const [ln,rn] of seq){const l=D.lifts.find(x=>x.n==ln),r=D.runs.find(x=>x.n==rn);if(!l||!r)continue;walk(l.p,5);const s=r.segs.reduce((a,b)=>b.p.length>a.p.length?b:a);walk(s.p,11)}
   return{id:Date.now(),name:'Przykład: 3 zjazdy (symulacja)',pts,demo:true}}
 function refreshSlad(light){if(rec){const s=stats(rec.pts);$('rbT').textContent=hms(rec.pts.length?(Date.now()/1000-rec.pts[0][2]):0);$('rbV').textContent=nowSpd()+' km/h'}
-  if(tab!='slad'||panel.classList.contains('closed'))return;if(light&&rec){const s=stats(rec.pts),e=$('rstats');if(e)e.innerHTML=statGrid(s,true);return}rSlad()}
+  if(tab!='slad'||panel.classList.contains('closed'))return;if(light&&rec){const s=stats(rec.pts),e=$('rstats');if(e)e.innerHTML=statGrid(s,true);return}
+  // sam odczyt GPS: odświeżam tylko liczby, nie całą zakładkę (inaczej pole z imieniem i przyciski znikają spod palca co sekundę)
+  if(light){const a=document.activeElement,typing=a&&a.tagName=='INPUT'&&a.type!='file'&&pbody.contains(a);if(typing||sladSig()==sladLast){const m=$('meNote');if(m)m.innerHTML=meNoteHtml();frListUpd();return}}
+  rSlad()}
 function nowSpd(){if(me&&me.spd!=null)return Math.round(me.spd*3.6);const p=rec&&rec.pts;if(p&&p.length>1){const x=p[p.length-2],y=p[p.length-1],dt=y[2]-x[2];const v=dt>0?hav(x,y)/dt:0;if(dt>0&&v<40&&Date.now()/1000-y[2]<15)return Math.round(v*3.6)}return 0}
 function statGrid(s,live){return`<div class="grid"><div><b>${km(s.dist)} km</b><span>dystans</span></div><div><b>${s.runs}</b><span>zjazdów</span></div><div><b>${fmt(s.dn)} m</b><span>w dół łącznie</span></div>
   <div><b>${hms(s.T)}</b><span>czas</span></div><div><b>${Math.round(s.vmax*3.6)} km/h</b><span>prędkość maks.</span></div><div><b>${live?nowSpd()+' km/h':s.eMax>0?fmt(s.eMax)+' m':'–'}</b><span>${live?'prędkość teraz':'najwyżej'}</span></div></div>`}
+function meNoteHtml(){return me?me.inside?`<p class="note">Jesteś na wysokości ok. ${fmt(hAt(me.x,me.z))} m (dokładność ±${Math.round(me.acc)} m).</p>`:`<p class="note">Jesteś poza mapą, ok. ${fmt(hav([me.lat,me.lon],[46.2295,10.8268])/1000)} km od Madonna di Campiglio. Kropka pojawi się, gdy dojedziesz.</p>`:''}
+let sladLast='';function sladSig(){return[watch!=null,gpsMsg,!!me,!!(me&&me.inside),!!rec,!!(rec&&rec.paused),!!(nav&&nav.r&&!nav.done),navMode,navMax,shown,tracks.length,frOn,!!frGrp].join('|')}
 function rSlad(){
   const blocked=gpsMsg=='blocked';
   let h=`<h3 style="margin-top:0">Prowadzenie do celu</h3>`;
@@ -865,7 +870,7 @@ function rSlad(){
   else if(gpsMsg=='wait')h+=`<p class="note">Szukam sygnału GPS… Zezwól przeglądarce na dostęp do lokalizacji.</p>`;
   else if(gpsMsg=='err')h+=`<div class="warn">Nie udało się ustalić pozycji. Wyjdź pod gołe niebo i spróbuj ponownie.</div>`;
   else if(gpsMsg=='badgpx')h+=`<div class="warn">Tego pliku nie da się odczytać jako GPX.</div>`;
-  if(me)h+=me.inside?`<p class="note">Jesteś na wysokości ok. ${fmt(hAt(me.x,me.z))} m (dokładność ±${Math.round(me.acc)} m).</p>`:`<p class="note">Jesteś poza mapą, ok. ${fmt(hav([me.lat,me.lon],[46.2295,10.8268])/1000)} km od Madonna di Campiglio. Kropka pojawi się, gdy dojedziesz.</p>`;
+  h+=`<div id="meNote">${meNoteHtml()}</div>`;
   h+=`<div id="frBox">${frBoxHtml()}</div>`;
   h+=`<h3>Nagrywanie śladu</h3>`;
   if(rec)h+=`<div id="rstats">${statGrid(stats(rec.pts),true)}</div><div class="row" style="margin-top:10px"><button class="btn" id="rPause">${rec.paused?'Wznów':'Pauza'}</button><button class="btn pri" id="rStop">Zakończ i zapisz</button></div><p class="note">Ekran musi zostać włączony, bo po wygaszeniu telefon wstrzymuje GPS dla stron internetowych.</p>`;
@@ -882,7 +887,7 @@ function rSlad(){
   pbody.querySelectorAll('[data-nx]').forEach(x=>x.onclick=()=>{navMax=x.dataset.nx;store.set('cp-navmax',navMax);if(nav&&!nav.done)(nav.pl?navPlan(nav.pl):navTo(nav.tg));rSlad()});if(b('gOff'))b('gOff').onclick=gpsStop;
   if(b('rStart'))b('rStart').onclick=recStart;if(b('rStop'))b('rStop').onclick=recStop;if(b('rPause'))b('rPause').onclick=()=>{rec.paused=!rec.paused;rSlad()};
   if(b('gpxIn'))b('gpxIn').onchange=e=>{const f=e.target.files[0];if(f)importGpx(f)};
-  b('demo').onclick=()=>{demo=demoTrack();showTrack(demo)};frWire();
+  b('demo').onclick=()=>{demo=demoTrack();showTrack(demo)};frWire();sladLast=sladSig();
   pbody.querySelectorAll('[data-sh]').forEach(x=>x.onclick=()=>{const t=tracks.find(y=>y.id==+x.dataset.sh);if(shown==t.id){shown=null;drawTrack([]);rSlad()}else showTrack(t)});
   pbody.querySelectorAll('[data-gx]').forEach(x=>x.onclick=()=>saveGpx(tracks.find(y=>y.id==+x.dataset.gx),x));
   pbody.querySelectorAll('[data-rm]').forEach(x=>{let arm=false;x.onclick=()=>{if(!arm){arm=true;x.textContent='Na pewno?';return}const id=+x.dataset.rm;tracks=tracks.filter(y=>y.id!=id);store.set('cp-tracks',tracks);if(shown==id){shown=null;drawTrack([])}rSlad()}});
@@ -1260,11 +1265,12 @@ const FR_COL=['#e53935','#8e24aa','#3949ab','#00897b','#f4511e','#6d4c41','#c218
 const b64u={to:a=>btoa(String.fromCharCode.apply(null,Array.from(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
   from:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o}};
 const frCryptoOK=!!(window.crypto&&crypto.subtle&&window.TextEncoder&&window.WebSocket);
-let frUid=store.get('cp-uid',null);if(!frUid){frUid=Array.from(crypto.getRandomValues(new Uint8Array(6))).map(x=>(x%36).toString(36)).join('');store.set('cp-uid',frUid)}
-let frGrp=store.get('cp-grp',null),frNick=store.get('cp-nick',''),frOn=store.get('cp-frOn',false),frAll=store.get('cp-friends',{}),frLabs={},frKey=null,frTopic='',frConns=[],frLast=null,frSentAt=0,frMsg='',frTick=null;
+let frUid=store.get('cp-uid',null);if(!frUid){frUid=(window.crypto&&crypto.getRandomValues?Array.from(crypto.getRandomValues(new Uint8Array(6))).map(x=>(x%36).toString(36)).join(''):Math.random().toString(36).slice(2,8));store.set('cp-uid',frUid)}
+let frOldTopic='',frGrp=store.get('cp-grp',null),frNick=store.get('cp-nick',''),frOn=store.get('cp-frOn',false),frAll=store.get('cp-friends',{}),frLabs={},frKey=null,frTopic='',frConns=[],frLast=null,frSentAt=0,frMsg='',frTick=null;
 // wejście z linku zaproszenia: #z=KLUCZ
+function frJoin(k){if(frGrp&&frGrp.k==k)return;frGrp={k,j:Date.now(),old:frGrp&&frOn?frGrp.k:(frGrp&&frGrp.old)||null};frAll={};store.set('cp-friends',frAll);store.set('cp-grp',frGrp);frStop();frKey=null}
 (function(){const m=/[#&]z=([A-Za-z0-9_-]{20,30})/.exec(location.hash||'');if(!m)return;
-  if(!frGrp||frGrp.k!=m[1]){frGrp={k:m[1],j:Date.now()};frAll={};store.set('cp-friends',frAll);store.set('cp-grp',frGrp)}
+  frJoin(m[1]);
   frJoined=true;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}})();
 var frJoined;
 function frLink(){return location.origin+location.pathname+'#z='+frGrp.k}
@@ -1276,13 +1282,14 @@ function mqConn(url){const c={url,ws:null,ok:false,buf:new Uint8Array(0),wait:20
   c.open=()=>{if(c.dead)return;let ws;try{ws=new WebSocket(url,['mqtt'])}catch(e){return c.retry()}c.ws=ws;ws.binaryType='arraybuffer';
     ws.onopen=()=>{const id=('cp'+frUid+Math.random().toString(36).slice(2,8)).slice(0,23);
       ws.send(mqPkt(0x10,mqStr('MQTT').concat([4,2,0,60],mqStr(id))))};
-    ws.onmessage=e=>{const a=new Uint8Array(e.data),n=new Uint8Array(c.buf.length+a.length);n.set(c.buf);n.set(a,c.buf.length);c.buf=n;c.parse()};
+    ws.onmessage=e=>{c.seen=Date.now();const a=new Uint8Array(e.data),n=new Uint8Array(c.buf.length+a.length);n.set(c.buf);n.set(a,c.buf.length);c.buf=n;c.parse()};
     ws.onclose=()=>{c.ok=false;clearInterval(c.ping);c.ws=null;frStatus();c.retry()};ws.onerror=()=>{}};
   c.retry=()=>{if(c.dead)return;clearTimeout(c.rt);c.rt=setTimeout(c.open,c.wait);c.wait=Math.min(c.wait*2,60000)};
   c.parse=()=>{for(;;){const b=c.buf;if(b.length<2)return;let len=0,mul=1,i=1,d;do{if(i>=b.length)return;d=b[i++];len+=(d&127)*mul;mul*=128}while(d&128);
     if(b.length<i+len)return;const t=b[0]>>4,body=b.subarray(i,i+len);c.buf=b.slice(i+len);
     if(t==2){if(body[1]===0){c.ok=true;c.wait=2000;c.ws.send(mqPkt(0x82,[0,1].concat(mqStr(frTopic+'/+'),[0])));
-        c.ping=setInterval(()=>{try{c.ws&&c.ws.send(new Uint8Array([0xC0,0]))}catch(e){}},45000);frStatus();frSend(true)}}
+        c.ping=setInterval(()=>{try{c.ws&&c.ws.send(new Uint8Array([0xC0,0]))}catch(e){}},45000);frStatus();frSend(true);
+        if(frOldTopic){c.pub(frOldTopic+'/'+frUid,new Uint8Array(0),true);setTimeout(()=>{if(frGrp&&frGrp.old){delete frGrp.old;store.set('cp-grp',frGrp)}},5000)}}}
     else if(t==3){const tl=(body[0]<<8)|body[1],topic=new TextDecoder().decode(body.subarray(2,2+tl)),q=(b[0]>>1)&3;frGot(topic,body.slice(2+tl+(q?2:0)))}}};
   c.pub=(topic,payload,retain)=>{if(!c.ok||!c.ws)return false;try{c.ws.send(mqPkt(0x30|(retain?1:0),mqStr(topic).concat(Array.from(payload))));return true}catch(e){return false}};
   c.close=()=>{c.dead=true;clearTimeout(c.rt);clearInterval(c.ping);try{c.ws&&c.ws.close()}catch(e){}};
@@ -1290,14 +1297,15 @@ function mqConn(url){const c={url,ws:null,ok:false,buf:new Uint8Array(0),wait:20
 // --- szyfrowanie
 async function frPrep(){if(!frGrp||!frCryptoOK)return false;if(frKey&&frKey.k==frGrp.k)return true;
   const raw=b64u.from(frGrp.k),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
-  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));frKey={k:frGrp.k,key};frTopic='cpnarty26/'+Array.from(h.slice(0,8)).map(x=>(x<16?'0':'')+x.toString(16)).join('');return true}
+  const hx=async r=>'cpnarty26/'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',r)).slice(0,8)).map(x=>(x<16?'0':'')+x.toString(16)).join('');
+  frKey={k:frGrp.k,key};frTopic=await hx(raw);frOldTopic=frGrp.old?await hx(b64u.from(frGrp.old)):'';return true}
 async function frEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},frKey.key,new TextEncoder().encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return out}
 async function frDec(b){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},frKey.key,b.subarray(12));return JSON.parse(new TextDecoder().decode(pt))}
 async function frGot(topic,payload){const uid=topic.split('/').pop();if(!uid||uid==frUid)return;
   if(!payload.length){if(frAll[uid]){delete frAll[uid];frSave()}return}
   let o;try{o=await frDec(payload)}catch(e){return}if(!o||!isFinite(o.la)||!isFinite(o.lo)||!isFinite(o.t))return;
   const old=frAll[uid];if(old&&old.t>=o.t)return;frAll[uid]={n:String(o.n||'Znajomy').slice(0,30),la:+o.la,lo:+o.lo,a:o.a|0,t:+o.t,s:o.s==null?null:+o.s,off:!!o.off};frSave()}
-let frSaveT=null;function frSave(){clearTimeout(frSaveT);frSaveT=setTimeout(()=>store.set('cp-friends',frAll),1500);frMarks();if(tab=='slad'&&!panel.classList.contains('closed'))frPanel()}
+let frSaveT=null;function frSave(){clearTimeout(frSaveT);frSaveT=setTimeout(()=>store.set('cp-friends',frAll),1500);frMarks();if(tab=='slad'&&!panel.classList.contains('closed'))frListUpd()}
 // --- start/stop
 async function frStart(){if(!frGrp||!frCryptoOK)return;try{if(!await frPrep())return}catch(e){frMsg='Ten telefon nie obsługuje szyfrowania, udostępnianie nie zadziała.';return}
   if(frConns.length)return;frConns=FR_BRK.map(mqConn);clearInterval(frTick);frTick=setInterval(()=>{frSend();frMarks()},30000)}
@@ -1317,7 +1325,7 @@ function frAge(t){const s=(Date.now()-t)/1000;if(s<90)return'teraz';if(s<3600)re
 function frCol(uid){let h=0;for(const c of uid)h=(h*31+c.charCodeAt(0))>>>0;return FR_COL[h%FR_COL.length]}
 function frMarks(){Object.keys(frLabs).forEach(k=>{const o=frLabs[k];if(!frAll[k]||!frGrp){o.el.remove();const i=labels.indexOf(o);if(i>=0)labels.splice(i,1);delete frLabs[k]}});
   if(!frGrp){dirty=true;return}
-  Object.keys(frAll).forEach(uid=>{const f=frAll[uid];if(!inMap(f.la,f.lo)){if(frLabs[uid])frLabs[uid].hide=1;return}const [x,z]=ll2xz(f.la,f.lo),old=(Date.now()-f.t)>10*60000;
+  Object.keys(frAll).forEach(uid=>{const f=frAll[uid];if(!inMap(f.la,f.lo)||Date.now()-f.t>86400000){if(frLabs[uid])frLabs[uid].hide=1;return}const [x,z]=ll2xz(f.la,f.lo),old=(Date.now()-f.t)>10*60000;
     let o=frLabs[uid];if(!o){o=L('','',x,z,4,'fr',{uid,pr:.2});o.el.onclick=e=>{e.stopPropagation();selFr(uid)};frLabs[uid]=o}
     o.x=x;o.z=z;o.hide=0;o.el.innerHTML=`<span class="fr${old?' old':''}" style="--c:${frCol(uid)}"><i>${esc((f.n.trim()[0]||'?').toUpperCase())}</i><b>${esc(f.n)}</b><small>${frAge(f.t)}</small></span>`});dirty=true}
 function selFr(uid,fly=true){const f=frAll[uid];if(!f)return;clearSel();const [x,z]=ll2xz(f.la,f.lo);selItem={fr:uid,pin:{x,z,n:f.n}};
@@ -1330,21 +1338,26 @@ function frBoxHtml(){let h=`<h3>👥 Znajomi na mapie</h3>`;
   if(!frCryptoOK)return h+`<div class="warn">Ta przeglądarka nie obsługuje bezpiecznego udostępniania pozycji. Otwórz mapę w Chrome albo Safari pod zwykłym adresem.</div>`;
   if(!frGrp)return h+`<p class="note" style="margin-top:0">Widzicie się nawzajem na mapie na żywo. Ostatnie miejsce każdego zostaje zapisane, więc widać je także po zamknięciu aplikacji.</p>
     <div class="row"><button class="btn blue" id="frNew">Utwórz grupę i zaproś znajomych</button></div>
-    <p class="note">Dostałeś link od znajomego? Po prostu go otwórz, a dołączysz do jego grupy.</p>`;
+    <p class="note">Dostałeś link od znajomego? Otwórz go, a dołączysz do jego grupy. Jeśli mapa otworzyła się bez grupy (np. z ikonki na ekranie telefonu), wklej link tutaj:</p>
+    <div class="row"><input id="frPaste" type="url" placeholder="Wklej link od znajomego" style="flex:1;min-width:0;font:600 16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ui2);color:var(--ink)"><button class="btn" id="frJoin">Dołącz</button></div>`;
   h+=`<div class="row"><input id="frNick" type="text" maxlength="30" placeholder="Twoje imię (zobaczą je inni)" value="${esc(frNick)}" enterkeyhint="done" style="flex:1;min-width:0;font:600 16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ui2);color:var(--ink)">
     <button class="btn ${frOn?'':'blue'}" id="frTg">${frOn?'Przestań pokazywać mnie':'Pokazuj mnie innym'}</button></div>`;
   h+=frOn?`<p class="note" style="margin-top:0;color:#2e7d32"><b>✓ Inni widzą Cię na mapie jako „${esc(frNick)}”.</b> ${watch==null?'<b style="color:#c62828">Włącz GPS (przycisk wyżej), inaczej nie wyślę pozycji.</b>':me?'':'Czekam na sygnał GPS…'}</p>`
     :`<p class="note" style="margin-top:0">Wpisz imię i stuknij <b>Pokazuj mnie innym</b>. Bez tego tylko oglądasz innych, a oni nie widzą Ciebie.</p>`;
   h+=`<div class="note" id="frSt" style="margin:0 0 6px">${frStTxt()}</div>`;
-  const list=Object.keys(frAll).sort((a,b)=>frAll[b].t-frAll[a].t);
-  h+=list.length?list.map(u=>{const f=frAll[u],ins=inMap(f.la,f.lo);return`<button class="it" data-fr="${u}"><span class="n" style="background:${frCol(u)};height:24px;border-radius:50%;width:24px">${esc((f.n.trim()[0]||'?').toUpperCase())}</span><span>${esc(f.n)}</span><small>${frAge(f.t)}${ins?(me&&me.inside?' · '+kmTxt(Math.hypot(ll2xz(f.la,f.lo)[0]-me.x,ll2xz(f.la,f.lo)[1]-me.z)):''):' · poza mapą'}</small></button>`}).join('')
-    :`<p class="note">Nikogo jeszcze nie widać. Wyślij znajomym link (przycisk niżej). Gdy któryś z nich otworzy mapę i stuknie „Pokazuj mnie innym”, pojawi się tutaj i na mapie.</p>`;
+  h+=`<div id="frList">${frListHtml()}</div>`;
   h+=`<div class="row"><button class="btn" id="frInv">📤 Wyślij link znajomym</button><button class="btn" id="frLeave">Opuść grupę</button></div>
     <p class="note">Pozycja wysyła się, gdy mapa jest otwarta na ekranie. Po zablokowaniu telefonu albo zamknięciu mapy inni widzą Twoje <b>ostatnie miejsce</b> z godziną. Pozycje są szyfrowane: zobaczy je tylko ktoś, kto ma ten link.</p>`;
   return h}
+function frListHtml(){let h='';const list=Object.keys(frAll).sort((a,b)=>frAll[b].t-frAll[a].t);
+  h+=list.length?list.map(u=>{const f=frAll[u],ins=inMap(f.la,f.lo);return`<button class="it" data-fr="${u}"><span class="n" style="background:${frCol(u)};height:24px;border-radius:50%;width:24px">${esc((f.n.trim()[0]||'?').toUpperCase())}</span><span>${esc(f.n)}</span><small>${frAge(f.t)}${ins?(me&&me.inside?' · '+kmTxt(Math.hypot(ll2xz(f.la,f.lo)[0]-me.x,ll2xz(f.la,f.lo)[1]-me.z)):''):' · poza mapą'}</small></button>`}).join('')
+    :`<p class="note">Nikogo jeszcze nie widać. Wyślij znajomym link (przycisk niżej). Gdy któryś z nich otworzy mapę i stuknie „Pokazuj mnie innym”, pojawi się tutaj i na mapie.</p>`;
+  return h}
+function frListUpd(){const e=$('frList');if(!e)return;e.innerHTML=frListHtml();const st=$('frSt');if(st)st.innerHTML=frStTxt();e.querySelectorAll('[data-fr]').forEach(x=>x.onclick=()=>{selFr(x.dataset.fr);if(isPhone())closePanel()})}
 function frPanel(){const box=$('frBox');if(!box)return;box.innerHTML=frBoxHtml();frWire()}
 function frWire(){const b=id=>$(id);
   if(b('frNew'))b('frNew').onclick=()=>{frGrp={k:b64u.to(crypto.getRandomValues(new Uint8Array(16))),j:Date.now()};store.set('cp-grp',frGrp);frStart();frPanel();setTimeout(()=>{const i=$('frNick');if(i)i.focus()},50)};
+  if(b('frJoin'))b('frJoin').onclick=()=>{const m=/z=([A-Za-z0-9_-]{20,30})/.exec(b('frPaste').value);if(!m){const i=b('frPaste');i.style.borderColor='#c62828';i.value='';i.placeholder='To nie jest link do grupy, wklej cały link';return}frJoin(m[1]);frStart();frPanel()};
   const ni=b('frNick');if(ni){const sv=()=>{const v=ni.value.trim().slice(0,30);if(v!=frNick){frNick=v;store.set('cp-nick',frNick);if(frOn)frSend(true)}};ni.onchange=sv;ni.onblur=sv;ni.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();sv();ni.blur()}}}
   if(b('frTg'))b('frTg').onclick=()=>{const v=ni.value.trim().slice(0,30);if(!frOn&&!v){ni.focus();ni.style.borderColor='#c62828';ni.placeholder='Najpierw wpisz swoje imię';return}
     frNick=v;store.set('cp-nick',frNick);frOn=!frOn;store.set('cp-frOn',frOn);if(frOn){if(geoOK&&watch==null&&gpsMsg!='blocked')gpsStart();frStart();frSend(true)}else frForget();frPanel()};
@@ -1355,7 +1368,9 @@ function frWire(){const b=id=>$(id);
   if(b('frLeave'))sure(b('frLeave'),()=>{if(frOn)frForget();setTimeout(()=>{frStop();frGrp=null;frAll={};frOn=false;store.set('cp-grp',null);store.set('cp-friends',{});store.set('cp-frOn',false);frMarks();frPanel()},400)},'Na pewno opuścić grupę? Stuknij jeszcze raz');
   pbody.querySelectorAll('[data-fr]').forEach(x=>x.onclick=()=>{selFr(x.dataset.fr);if(isPhone())closePanel()})}
 frMarks();if(frGrp)frStart();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&frGrp){frConns.forEach(c=>{if(!c.ws&&!c.dead){c.wait=500;c.retry()}});frMarks()}else if(frOn)frSend(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&frGrp){frConns.forEach(c=>{if(c.dead)return;if(!c.ws){c.wait=500;c.retry()}else if(c.ok&&Date.now()-(c.seen||0)>60000){try{c.ws.close()}catch(e){}c.ok=false;c.wait=300}else{try{c.ws.send(new Uint8Array([0xC0,0]))}catch(e){}}});frMarks()}else if(frOn)frSend(true)});
+// link do grupy otwarty, gdy mapa już jest otwarta w tej karcie (zmienia się tylko końcówka adresu)
+window.addEventListener('hashchange',()=>{const m=/[#&]z=([A-Za-z0-9_-]{20,30})/.exec(location.hash||'');if(!m)return;frJoin(m[1]);try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}frMarks();frStart();try{setTab('slad');const e=$('frBox');if(e)e.scrollIntoView({block:'start'})}catch(e){}});
 window.addEventListener('online',()=>frConns.forEach(c=>{if(!c.ws&&!c.dead){c.wait=300;c.retry()}}));
 if(frJoined)setTimeout(()=>{try{setTab('slad');const e=$('frBox');if(e)e.scrollIntoView({block:'start'});const i=$('frNick');if(i&&!frNick)i.focus()}catch(e){}},1500);
 
@@ -1468,7 +1483,7 @@ async function offDownload(grp){if(OFF.busy)return;OFF.busy=true;OFF.err='';offR
   catch(e){OFF.err=/quota/i.test(String(e&&e.name||e))?'Brakuje miejsca w telefonie na całą mapę.':'Pobieranie przerwane. Spróbuj ponownie przez Wi-Fi.'}
   OFF.busy=false;await offCount();offRefresh()}
 // ---------- nowa wersja mapy: telefon sam sprawdza i proponuje odświeżenie ----------
-const APPV='06.12.2026 08:57';let updAt=0;
+const APPV='06.12.2026 10:08';let updAt=0;
 async function checkVer(manual){if(APPV.startsWith('__')||!navigator.onLine)return manual&&updMsg(navigator.onLine?'To wersja robocza.':'Brak internetu, nie mogę sprawdzić.');updAt=Date.now();
   try{const r=await fetch('wersja.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!=APPV)updShow(j.v);else if(manual)updMsg('Masz najnowszą wersję ('+APPV+').')}catch(e){if(manual)updMsg('Nie udało się sprawdzić. Spróbuj za chwilę.')}}
 function updMsg(t){const b=$('updBox');b.innerHTML=`<span>${esc(t)}</span><button id="updX">OK</button>`;b.hidden=false;$('updX').onclick=()=>b.hidden=true}
